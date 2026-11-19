@@ -11,6 +11,9 @@ Environment variables:
                        invalid (NaN / all-zero) pixels (default: 0.5)
     MAX_CLOUD_FRAC   - skip acquisitions with more than this fraction of
                        cloudy pixels, for files with a cloud_mask (default: 0.5)
+    CALIBRATION_KEY  - answer key for training / test mode (default: <calibration file stem>_key.json
+                       next to CALIBRATION_FILE; written by data_processing/build_calibration_key.py).
+                       Without it calibration scenes are served as before, with no feedback or scoring.
 """
 
 import io, json, base64, sqlite3, random, os, warnings
@@ -41,6 +44,8 @@ from pydantic import BaseModel
 IMAGERY_PATH       = Path(os.environ.get("IMAGERY_PATH", "imagery"))
 DB_PATH            = Path(os.environ.get("DB_PATH", "labels.db"))
 CALIBRATION_FILE   = Path(os.environ.get("CALIBRATION_FILE", "calibration_scenes.txt"))
+CALIBRATION_KEY    = Path(os.environ.get("CALIBRATION_KEY",
+                                         str(CALIBRATION_FILE.with_name(CALIBRATION_FILE.stem + "_key.json"))))
 MAX_INVALID_FRAC   = float(os.environ.get("MAX_INVALID_FRAC", "0.5"))
 MAX_CLOUD_FRAC     = float(os.environ.get("MAX_CLOUD_FRAC", "0.5"))
 # Optional list of scenes to serve after calibration (same format as the calibration
@@ -70,6 +75,8 @@ scene_index: list = []    # [(instr, clat, clon, acq_idx), ...]  shuffled w/ see
 scene_by_id: dict = {}    # int scene_id → (instr, clat, clon, acq_idx)
 scene_to_id: dict = {}    # (instr, clat, clon, acq_idx) → int scene_id
 loaded_data: dict = {}    # "instr|clat|clon" → {channels, years, months, days, ...}
+cal_key:     dict = {}    # calibration scene tuple → answer-key entry (training / test mode)
+cal_key_meta: dict = {}   # {"n_train": int, "n_total": int}
 invalid_ids: set  = set() # scene_ids never served (too many invalid or cloudy pixels)
 
 
@@ -196,6 +203,56 @@ def _read_scene_list(path: Path, label: str) -> list:
     return resolved
 
 
+def _load_calibration_key():
+    """Answer key for training / test mode, matched to the loaded calibration scenes."""
+    global cal_key, cal_key_meta
+    cal_key, cal_key_meta = {}, {}
+    if not CALIBRATION_KEY.exists():
+        print(f"  No calibration key ({CALIBRATION_KEY}) — calibration without training / test feedback")
+        return
+    key = json.loads(CALIBRATION_KEY.read_text())
+    for e in key["scenes"]:
+        cands = [s for s in cal_scenes if s[0] == e["instr"] and s[3] == e["acq_idx"]]
+        if cands:
+            best = min(cands, key=lambda s: (s[1] - e["clat"]) ** 2 + (s[2] - e["clon"]) ** 2)
+            if (best[1] - e["clat"]) ** 2 + (best[2] - e["clon"]) ** 2 < 1e-6:
+                cal_key[best] = e
+    cal_key_meta = {"n_train": key["n_train"], "n_total": key["n_total"]}
+    print(f"  Calibration key: {len(cal_key)} of {key['n_total']} scenes matched "
+          f"({key['n_train']} training, {key['n_total'] - key['n_train']} test)")
+
+
+def _cal_info(e: dict) -> dict:
+    n_train, n_total = cal_key_meta["n_train"], cal_key_meta["n_total"]
+    training = e["phase"] == "training"
+    return {"phase": e["phase"], "index": e["index"], "n_train": n_train, "n_total": n_total,
+            "phase_index": e["index"] if training else e["index"] - n_train,
+            "phase_total": n_train if training else n_total - n_train}
+
+
+def _rasterize(polys: list, H: int, W: int) -> np.ndarray:
+    """Pixel mask (H, W) of polygons given as [[col, row], ...] in chip pixels."""
+    from matplotlib.path import Path as MPath
+    pix = np.stack(np.mgrid[:H, :W][::-1], -1).reshape(-1, 2) + 0.5     # (col, row) pixel centres
+    mask = np.zeros(H * W, bool)
+    for p in polys:
+        if len(p) >= 3:
+            mask |= MPath(np.asarray(p, dtype=float)).contains_points(pix)
+    return mask.reshape(H, W)
+
+
+def _score_calibration(e: dict, polygons: list, no_plume: bool) -> dict:
+    """Plume / no-plume call, and outline overlap (IoU) with the reference where there is one."""
+    answer = "no plume" if no_plume else "plume"
+    iou = None
+    if e["expected"] == "plume" and answer == "plume" and e["outlines"]:
+        ref = _rasterize([o["ring"] for o in e["outlines"]], e["height"], e["width"])
+        mine = _rasterize(polygons, e["height"], e["width"])
+        union = (ref | mine).sum()
+        iou = round(float((ref & mine).sum() / union), 3) if union else 0.0
+    return {"expected": e["expected"], "answer": answer, "correct": answer == e["expected"], "iou": iou}
+
+
 def _load_calibration_scenes():
     """Read calibration_scenes.txt (fall back to first 10 shuffled scenes) and SCENES_FILE."""
     global cal_scenes, cal_set, serve_ids
@@ -205,6 +262,7 @@ def _load_calibration_scenes():
         cal_scenes = scene_index[:10]
         print(f"  Calibration file not found — using first 10 shuffled scenes")
     cal_set = set(cal_scenes)
+    _load_calibration_key()
     serve_ids = ({scene_to_id[s] for s in _read_scene_list(Path(SCENES_FILE), "Labeling")}
                  if SCENES_FILE else None)
 
@@ -387,6 +445,8 @@ def _scene_payload(sid: int, is_calibration: bool) -> dict:
         "acq_idx":        acq_idx,
         "date":           f"{year}-{month:02d}-{day:02d}",
         "is_calibration": is_calibration,
+        "calibration":    (_cal_info(cal_key[scene_by_id[sid]])
+                           if is_calibration and scene_by_id[sid] in cal_key else None),
         "img_width":      W * DISPLAY_SCALE,
         "img_height":     H * DISPLAY_SCALE,
         "orig_width":     W,
@@ -432,6 +492,19 @@ def _init_db():
             is_calibration INTEGER,
             created_at     TEXT,
             FOREIGN KEY (user_id) REFERENCES users(id)
+        );
+        CREATE TABLE IF NOT EXISTS calibration_scores (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id    TEXT,
+            scene_id   INTEGER,
+            cal_index  INTEGER,
+            phase      TEXT,
+            cls        TEXT,
+            expected   TEXT,
+            answer     TEXT,
+            correct    INTEGER,
+            iou        REAL,
+            created_at TEXT
         );
     """)
     conn.commit()
@@ -543,11 +616,55 @@ async def submit_label(body: LabelSubmit):
          int(body.no_plume), is_cal, datetime.utcnow().isoformat()),
     )
     conn.commit()
+    out = {"success": True}
+    entry = cal_key.get(scene_by_id[body.scene_id]) if is_cal else None
+    if entry is not None:
+        sc = _score_calibration(entry, body.polygons, body.no_plume)
+        conn.execute(
+            """INSERT INTO calibration_scores
+               (user_id, scene_id, cal_index, phase, cls, expected, answer, correct, iou, created_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?)""",
+            (body.user_id, body.scene_id, entry["index"], entry["phase"], entry["cls"], sc["expected"],
+             sc["answer"], int(sc["correct"]), sc["iou"], datetime.utcnow().isoformat()))
+        conn.commit()
+        out["calibration"] = _cal_info(entry)
+        if entry["phase"] == "training":     # answers are shown in training only
+            out["feedback"] = dict(sc, explanation=entry["explanation"], cls=entry["cls"],
+                                   outlines=entry["outlines"])
+        n_cal = conn.execute("SELECT COUNT(*) FROM labels WHERE user_id = ? AND is_calibration = 1",
+                             (body.user_id,)).fetchone()[0]
+        n_servable = sum(1 for t in cal_scenes if scene_to_id.get(t) is not None
+                         and scene_to_id[t] not in invalid_ids)
+        out["calibration_complete"] = n_cal >= n_servable
     n = conn.execute(
         "SELECT COUNT(*) FROM labels WHERE user_id = ?", (body.user_id,)
     ).fetchone()[0]
     conn.close()
-    return {"success": True, "labels_completed": n}
+    out["labels_completed"] = n
+    return out
+
+
+@app.get("/api/calibration/summary")
+async def calibration_summary(user_id: str = Query(...)):
+    """Training and test results for one labeller (latest answer per scene)."""
+    conn = _get_db()
+    rows = [dict(r) for r in conn.execute(
+        """SELECT * FROM calibration_scores WHERE id IN
+           (SELECT MAX(id) FROM calibration_scores WHERE user_id = ? GROUP BY cal_index)""",
+        (user_id,)).fetchall()]
+    conn.close()
+    out = {}
+    for phase in ("training", "test"):
+        r = [x for x in rows if x["phase"] == phase]
+        pl = [x for x in r if x["expected"] == "plume"]
+        nop = [x for x in r if x["expected"] == "no plume"]
+        ious = [x["iou"] for x in pl if x["iou"] is not None]
+        out[phase] = {
+            "n": len(r), "correct": sum(x["correct"] for x in r),
+            "plumes_found": sum(x["correct"] for x in pl), "plumes": len(pl),
+            "no_plume_correct": sum(x["correct"] for x in nop), "no_plumes": len(nop),
+            "mean_iou": round(float(np.mean(ious)), 3) if ious else None, "n_iou": len(ious)}
+    return out
 
 
 @app.get("/api/stats")
@@ -570,8 +687,10 @@ async def export_labels():
     conn   = _get_db()
     labels = [dict(r) for r in conn.execute("SELECT * FROM labels ORDER BY created_at").fetchall()]
     users  = [dict(r) for r in conn.execute("SELECT * FROM users ORDER BY created_at").fetchall()]
+    scores = [dict(r) for r in conn.execute("SELECT * FROM calibration_scores ORDER BY created_at").fetchall()]
     conn.close()
-    return {"labels": labels, "users": users, "exported_at": datetime.utcnow().isoformat()}
+    return {"labels": labels, "users": users, "calibration_scores": scores,
+            "exported_at": datetime.utcnow().isoformat()}
 
 
 # Static files — must be mounted last
