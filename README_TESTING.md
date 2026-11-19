@@ -267,7 +267,10 @@ pixi run preview-deploy      # deploy folder + lists/calibration.txt + lists/lab
 `preview-deploy` (in `pixi.toml`) sets `IMAGERY_PATH` to the deploy folder, the two lists,
 `DB_PATH=./test_labels.db` and port 8001; forward the port as in "Run the test server".
 
-The deploy folder holds about 760 files; the app used about 18 GB of memory with it.
+The deploy folder holds about 760 files. Pixel arrays are loaded per site on demand
+(`SITE_CACHE_MB`, default 2000), so the app uses well under 1 GB plus that cache (it used about
+18 GB when it loaded everything at startup). The first startup scans every file (~80 s) and writes
+`imagery_index_cache.json`; later startups take ~6 s and only rescan new or changed files.
 
 ## 6. Training / test mode
 

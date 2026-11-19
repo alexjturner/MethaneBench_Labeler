@@ -65,6 +65,12 @@ All configuration is via environment variables:
 | `DB_PATH` | `./labels.db` | Path to the SQLite labels database |
 | `CALIBRATION_FILE` | `./calibration_scenes.txt` | Path to calibration scene list |
 | `MAX_INVALID_FRAC` | `0.5` | Acquisitions with more than this fraction of invalid (NaN / all-zero) pixels are never shown |
+| `MAX_CLOUD_FRAC` | `0.5` | Acquisitions with more than this fraction of cloudy pixels (files with a `cloud_mask`) are never shown |
+| `SCENES_FILE` | (none) | Scene list served after calibration (same format as the calibration file); without it every loaded scene is served |
+| `CALIBRATION_KEY` | `<calibration file stem>_key.json` | Answer key for training / test mode |
+| `SITE_CACHE_MB` | `2000` | Memory for pixel arrays. Each site's file is read when one of its scenes is first served and dropped least-recently-used first |
+| `INDEX_CACHE` | `./imagery_index_cache.json` | Startup index of every file (dates, shape, invalid / cloud fractions). A restart only rescans new or changed files |
+| `VERBOSE_LOAD` | `0` | `1` prints every indexed file at startup (otherwise only files with excluded scenes) |
 
 ## Imagery format
 

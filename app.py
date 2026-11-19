@@ -11,12 +11,18 @@ Environment variables:
                        invalid (NaN / all-zero) pixels (default: 0.5)
     MAX_CLOUD_FRAC   - skip acquisitions with more than this fraction of
                        cloudy pixels, for files with a cloud_mask (default: 0.5)
+    SITE_CACHE_MB    - memory for per-site pixel arrays, read on demand and evicted least-recently-used
+                       first (default: 2000)
+    INDEX_CACHE      - JSON file caching the per-file scene index, so restarts only rescan new or
+                       changed files (default: ./imagery_index_cache.json)
+    VERBOSE_LOAD     - 1 to print every indexed file at startup (default: only files with exclusions)
     CALIBRATION_KEY  - answer key for training / test mode (default: <calibration file stem>_key.json
                        next to CALIBRATION_FILE; written by data_processing/build_calibration_key.py).
                        Without it calibration scenes are served as before, with no feedback or scoring.
 """
 
 import io, json, base64, sqlite3, random, os, warnings
+from collections import OrderedDict
 from pathlib import Path
 from datetime import datetime
 from typing import Optional, List
@@ -51,6 +57,12 @@ MAX_CLOUD_FRAC     = float(os.environ.get("MAX_CLOUD_FRAC", "0.5"))
 # Optional list of scenes to serve after calibration (same format as the calibration
 # file); without it every loaded acquisition is served, including background dates
 SCENES_FILE        = os.environ.get("SCENES_FILE", "")
+# Lazy loading: per-site pixel arrays are read on first use and kept in an LRU cache of this
+# size; a small per-file index (dates, shape, invalid / cloud fractions) is cached on disk
+SITE_CACHE_MB      = float(os.environ.get("SITE_CACHE_MB", "2000"))
+INDEX_CACHE        = Path(os.environ.get("INDEX_CACHE", "imagery_index_cache.json"))
+INDEX_CACHE_VERSION = 1
+VERBOSE_LOAD       = os.environ.get("VERBOSE_LOAD", "0") == "1"   # print every indexed file
 
 # ΔdR (multi-date methane layer): this acquisition's dR minus the per-pixel median
 # dR of the site's other cloud-free acquisitions (any year), minus the scene median
@@ -74,7 +86,9 @@ serve_ids = None            # scene ids from SCENES_FILE, or None to serve every
 scene_index: list = []    # [(instr, clat, clon, acq_idx), ...]  shuffled w/ seed 42
 scene_by_id: dict = {}    # int scene_id → (instr, clat, clon, acq_idx)
 scene_to_id: dict = {}    # (instr, clat, clon, acq_idx) → int scene_id
-loaded_data: dict = {}    # "instr|clat|clon" → {channels, years, months, days, ...}
+site_meta:   dict = {}    # "instr|clat|clon" → {path, years, months, days, shape, clat, clon, ...}
+_site_cache = OrderedDict()   # "instr|clat|clon" → site_meta entry + channels / cloud_mask (LRU)
+_site_cache_bytes = 0
 cal_key:     dict = {}    # calibration scene tuple → answer-key entry (training / test mode)
 cal_key_meta: dict = {}   # {"n_train": int, "n_total": int}
 invalid_ids: set  = set() # scene_ids never served (too many invalid or cloudy pixels)
@@ -101,10 +115,75 @@ def _cloud_fraction(cloud_mask) -> np.ndarray:
     return np.nan_to_num(frac, nan=0.0)   # all-NaN scenes are caught by _invalid_fraction
 
 
+def _read_arrays(path: Path):
+    """(channels, cloud_mask) of one site file. channels: (acq, H, W, 6) float32 with NaN for
+    missing pixels; works for float files and packed int16 files (scale_factor + _FillValue are
+    applied on read). cloud_mask: optional per-pixel mask (GEE pulls; 0 clear, 1 cloud) or None."""
+    with nc.Dataset(path) as ds:
+        channels = np.ma.filled(ds.variables["channels"][:].astype(np.float32), np.nan)
+        cloud_mask = ds.variables["cloud_mask"][:] if "cloud_mask" in ds.variables else None
+    return channels, cloud_mask
+
+
+def _scan_file(path: Path) -> dict:
+    """Small per-site summary kept in memory (and in INDEX_CACHE): dates, position, shape and the
+    per-acquisition invalid / cloud fractions used to skip scenes. The pixel arrays are dropped."""
+    channels, cloud_mask = _read_arrays(path)
+    with nc.Dataset(path) as ds:
+        v = ds.variables
+        meta = dict(years=[int(x) for x in v["year"][:]], months=[int(x) for x in v["month"][:]],
+                    days=[int(x) for x in v["day"][:]], clat=float(v["clat"][0]),
+                    clon=float(v["clon"][0]), resolution=float(v["resolution"][0]))
+    meta.update(shape=list(channels.shape[:3]), has_cloud_mask=cloud_mask is not None,
+                invalid_frac=[float(x) for x in _invalid_fraction(channels)],
+                cloud_frac=([float(x) for x in _cloud_fraction(cloud_mask)]
+                            if cloud_mask is not None else None))
+    return meta
+
+
+def _file_sig(path: Path) -> list:
+    st = path.stat()
+    return [st.st_size, st.st_mtime_ns]
+
+
+def _load_index_cache() -> dict:
+    try:
+        cache = json.loads(INDEX_CACHE.read_text())
+        return cache if cache.get("version") == INDEX_CACHE_VERSION else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _site(dk: str) -> dict:
+    """Full data for one site: its metadata plus the pixel arrays, read from disk on first use
+    and kept in a least-recently-used cache of at most SITE_CACHE_MB."""
+    global _site_cache_bytes
+    if dk in _site_cache:
+        _site_cache.move_to_end(dk)
+        return _site_cache[dk]
+    meta = site_meta[dk]
+    channels, cloud_mask = _read_arrays(meta["path"])
+    d = dict(meta, channels=channels, cloud_mask=cloud_mask, years=np.asarray(meta["years"]),
+             months=np.asarray(meta["months"]), days=np.asarray(meta["days"]))
+    _site_cache[dk] = d
+    _site_cache_bytes += channels.nbytes + (cloud_mask.nbytes if cloud_mask is not None else 0)
+    while _site_cache_bytes > SITE_CACHE_MB * 1e6 and len(_site_cache) > 1:
+        _, old = _site_cache.popitem(last=False)
+        _site_cache_bytes -= old["channels"].nbytes + (
+            old["cloud_mask"].nbytes if old["cloud_mask"] is not None else 0)
+    return d
+
+
 def load_all_data():
+    # Only a small per-site index is held at startup; pixel arrays are read on demand (_site).
+    # The index is cached in INDEX_CACHE (keyed by file path, size and mtime), so a restart
+    # only rescans new or changed files.
     # Invalid scenes stay in scene_index so scene_ids (stored in labels.db) are
     # unchanged; they are only excluded from serving.
     invalid_scenes = set()
+    cache = _load_index_cache()
+    old_files, new_files = cache.get("files", {}), {}
+    n_scanned = 0
     for instr_key, folder_name in INSTRUMENTS.items():
         folder = IMAGERY_PATH / folder_name
         if not folder.exists():
@@ -112,30 +191,21 @@ def load_all_data():
             continue
         for nc_file in sorted(folder.glob("*.nc")):
             try:
-                ds       = nc.Dataset(nc_file)
-                # (acq, H, W, 6) as float32 with NaN for missing pixels; works for float files
-                # and for packed int16 files (scale_factor + _FillValue are applied on read)
-                channels = np.ma.filled(ds.variables["channels"][:].astype(np.float32), np.nan)
-                years    = ds.variables["year"][:]
-                months   = ds.variables["month"][:]
-                days     = ds.variables["day"][:]
-                clat     = float(ds.variables["clat"][0])
-                clon     = float(ds.variables["clon"][0])
-                res      = float(ds.variables["resolution"][0])
-                # Optional per-pixel cloud mask (GEE pulls; 0 clear, 1 cloud)
-                cloud_mask = ds.variables["cloud_mask"][:] if "cloud_mask" in ds.variables else None
-                ds.close()
-
+                key, sig = str(nc_file.resolve()), _file_sig(nc_file)
+                meta = old_files.get(key)
+                if meta is None or meta.get("sig") != sig:
+                    meta = dict(_scan_file(nc_file), sig=sig)
+                    n_scanned += 1
+                new_files[key] = meta
+                clat, clon = meta["clat"], meta["clon"]
                 dk = _dkey(instr_key, clat, clon)
-                loaded_data[dk] = dict(
-                    channels=channels, years=years, months=months, days=days,
-                    clat=clat, clon=clon, resolution=res, instrument=instr_key,
-                    cloud_mask=cloud_mask,
-                )
-                bad    = _invalid_fraction(channels) > MAX_INVALID_FRAC
-                cloudy = (_cloud_fraction(cloud_mask) > MAX_CLOUD_FRAC if cloud_mask is not None
-                          else np.zeros(len(bad), dtype=bool))
-                for i in range(channels.shape[0]):
+                site_meta[dk] = dict(meta, path=nc_file, instrument=instr_key)
+
+                n_acq  = meta["shape"][0]
+                bad    = np.asarray(meta["invalid_frac"]) > MAX_INVALID_FRAC
+                cloudy = (np.asarray(meta["cloud_frac"]) > MAX_CLOUD_FRAC if meta["cloud_frac"] is not None
+                          else np.zeros(n_acq, dtype=bool))
+                for i in range(n_acq):
                     scene_index.append((instr_key, clat, clon, i))
                     if bad[i] or cloudy[i]:
                         invalid_scenes.add((instr_key, clat, clon, i))
@@ -143,10 +213,22 @@ def load_all_data():
                     (bad.sum(), f">{MAX_INVALID_FRAC:.0%} invalid pixels"),
                     ((cloudy & ~bad).sum(), f">{MAX_CLOUD_FRAC:.0%} cloud"),
                 ) if n]
-                print(f"  Loaded {channels.shape[0]:4d} scenes: {nc_file.name}"
-                      + (f"  (excluded: {', '.join(notes)})" if notes else ""))
+                if VERBOSE_LOAD or notes:
+                    print(f"  Indexed {n_acq:4d} scenes: {nc_file.name}"
+                          + (f"  (excluded: {', '.join(notes)})" if notes else ""))
             except Exception as e:
                 print(f"  [error] {nc_file.name}: {e}")
+
+    print(f"  Indexed {len(site_meta)} site files ({n_scanned} scanned, "
+          f"{len(site_meta) - n_scanned} from {INDEX_CACHE})")
+    if n_scanned or set(new_files) != set(old_files):
+        # Keep entries for other imagery folders that share this cache file
+        try:
+            tmp = INDEX_CACHE.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"version": INDEX_CACHE_VERSION, "files": {**old_files, **new_files}}))
+            tmp.replace(INDEX_CACHE)
+        except OSError as e:
+            print(f"  [warn] could not write index cache {INDEX_CACHE}: {e}")
 
     # Deterministic shuffle
     rng = random.Random(42)
@@ -318,7 +400,7 @@ def _delta_dr(d: dict, i: int) -> np.ndarray:
 
 def _get_band_data(instr: str, clat: float, clon: float, acq_idx: int, view: str):
     """Return (data_array, cmap, default_vmin, default_vmax) for a non-RGB view."""
-    d     = loaded_data[_dkey(instr, clat, clon)]
+    d     = _site(_dkey(instr, clat, clon))
     acq   = d["channels"][acq_idx]
     blue, green, red = acq[:,:,0], acq[:,:,1], acq[:,:,2]
     nir, swir1, swir2 = acq[:,:,3], acq[:,:,4], acq[:,:,5]
@@ -388,7 +470,7 @@ def render_all_views(instr: str, clat: float, clon: float, acq_idx: int):
     views_dict      : {view_name: PIL.Image}
     view_ranges_dict: {view_name: {'vmin': float, 'vmax': float}}  (non-RGB views only)
     """
-    d    = loaded_data[_dkey(instr, clat, clon)]
+    d    = _site(_dkey(instr, clat, clon))
     acq  = d["channels"][acq_idx]
     blue, green, red = acq[:,:,0], acq[:,:,1], acq[:,:,2]
 
@@ -431,11 +513,11 @@ def _cloud_overlay(cloud_mask_2d) -> Image.Image:
 
 def _scene_payload(sid: int, is_calibration: bool) -> dict:
     instr, clat, clon, acq_idx = scene_by_id[sid]
-    d      = loaded_data[_dkey(instr, clat, clon)]
+    d      = _site(_dkey(instr, clat, clon))
     year   = int(d["years"][acq_idx])
     month  = int(d["months"][acq_idx])
     day    = int(d["days"][acq_idx])
-    H, W   = d["channels"].shape[1], d["channels"].shape[2]
+    H, W   = d["shape"][1], d["shape"][2]
     views, view_ranges = render_all_views(instr, clat, clon, acq_idx)
     return {
         "scene_id":       sid,
@@ -599,7 +681,7 @@ async def submit_label(body: LabelSubmit):
     if body.scene_id not in scene_by_id:
         raise HTTPException(404, "Unknown scene_id")
     instr, clat, clon, acq_idx = scene_by_id[body.scene_id]
-    d      = loaded_data[_dkey(instr, clat, clon)]
+    d      = site_meta[_dkey(instr, clat, clon)]   # dates only: no need to read the pixels
     year   = int(d["years"][acq_idx])
     month  = int(d["months"][acq_idx])
     day    = int(d["days"][acq_idx])

@@ -42,3 +42,7 @@ imagery_gee_extra*/
 imagery_gee*_compact/
 imagery_mars*/
 mars_targets/
+
+# Scene index cache written by app.py at startup
+imagery_index_cache.json
+*.tmp
