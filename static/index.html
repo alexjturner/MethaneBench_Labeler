@@ -214,6 +214,10 @@ main {
   padding: 8px 12px;
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
+  /* Don't let the toolbar set the panel's width: it wraps to the image + thumbnails width
+     instead of stretching the panel and leaving a gap beside the thumbnails */
+  width: 0;
+  min-width: 100%;
 }
 .scene-date  { font-weight: 600; font-size: 13px; }
 .scene-instr { color: var(--muted); font-size: 12px; }
@@ -1252,10 +1256,6 @@ async function loadNextScene() {
     }
     document.getElementById('cloud-toggle').classList.toggle('available', !!cloudOverlayImg);
 
-    // Scale the scene to fit the image area (keeps aspect ratio)
-    fitDisplayBox();
-    sizeCanvas();
-
     // Update scene metadata
     document.getElementById('scene-date').textContent  = data.date;
     document.getElementById('scene-instr').textContent = formatInstr(data.instrument);
@@ -1272,6 +1272,11 @@ async function loadNextScene() {
     } else {
       badge.textContent = 'Random';        badge.className = 'badge badge-rand';
     }
+
+    // Scale the scene to fit the image area (keeps aspect ratio); after the toolbar text is set,
+    // since the toolbar wraps and its height takes from the image area
+    fitDisplayBox();
+    sizeCanvas();
 
     document.getElementById('thumb-hires').src = hiresThumbUrl(data);
     if (activeView !== 'hires' && !imageCache[activeView]) activeView = 'rgb';   // e.g. no cloud mask in this scene
@@ -1302,11 +1307,15 @@ function fitDisplayBox() {
                 - document.querySelector('.controls-panel').offsetWidth - 4;   // 4 = panel borders
   const chromeH = document.querySelector('header').offsetHeight
                 + (document.querySelector('#app > footer')?.offsetHeight || 0);   // page header + footer
-  const availH  = window.innerHeight - padY - chromeH
-                - document.querySelector('.scene-meta').offsetHeight
-                - document.getElementById('view-hint-bar').offsetHeight - 4;
-  displayBox = Math.round(Math.min(MAX_DISPLAY_BOX, Math.max(MIN_DISPLAY_BOX, Math.min(availW, availH))));
-  document.documentElement.style.setProperty('--display-box', displayBox + 'px');
+  // The toolbar above the image wraps to the image width, so its height depends on the box
+  // size: size once, then again with the wrapped toolbar's height
+  for (let pass = 0; pass < 2; pass++) {
+    const availH = window.innerHeight - padY - chromeH
+                 - document.querySelector('.scene-meta').offsetHeight
+                 - document.getElementById('view-hint-bar').offsetHeight - 4;
+    displayBox = Math.round(Math.min(MAX_DISPLAY_BOX, Math.max(MIN_DISPLAY_BOX, Math.min(availW, availH))));
+    document.documentElement.style.setProperty('--display-box', displayBox + 'px');
+  }
   const panelH = window.innerHeight - padY - chromeH - 2;
   document.documentElement.style.setProperty('--panel-max-h', Math.max(panelH, 420) + 'px');
 }

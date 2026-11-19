@@ -29,7 +29,7 @@
 - [ ] Review the calibration contact sheets (`plots/review_sheet/calibration/`, MARS outlines black, He masks magenta) with the PI
 - [x] Our Methane layer vs MARS's own enhancement (MBMP), same scene and outline, 720 Landsat plumes (`data_processing/mars_mbmp_contrast.py` + `compare_layers.py`, plot in `plots/compare_layers/`): contrast in noise units agrees (Spearman 0.59; medians 1.18 ours, 1.33 MARS); 108 strong in both, 168 weak in both, only 23 strong in MARS but weak in ours. Faint plumes are mostly faint in MARS too (an earlier raw-z measure had overstated the gap)
 - [ ] Only 279 of those 720 plume scenes are both clear and free of a scene-wide Methane-layer shift: the shift issue affects many plume scenes
-- [ ] Check the live server's memory before deploying (~18 GB for the deploy folder)
+- [x] ~~Check the live server's memory before deploying (~18 GB for the deploy folder)~~: lazy loading, now < 1 GB + `SITE_CACHE_MB`
 - [ ] Use an ambiguous scene (e.g. Iraq flare smoke, sentinel2 2022-08-18) for `static/tutorial/ambiguous_no_plume.png` once the PI agrees
 
 - [x] Rebuild the tiers so each samples across sources (`$DATA/imagery_ref`, 60 scenes; added a "rate unknown" plume tier)
@@ -57,10 +57,10 @@
 
 - [ ] Commit and open a PR for `gee-imagery` (never push to main)
 - [x] Data processing scripts moved to `data_processing/` (run from the repo root)
-- [ ] Scene-wide shifts in the Methane layer (~25% of scenes off by > 1σ); median centring on hold
+- [ ] (Tabled with the PI, not essential now) Scene-wide shifts in the Methane layer (~25% of scenes off by > 1σ); median centring on hold
 - [ ] Tutorial images on the instructions page are placeholders (good, too large, not a plume, and the new "Ambiguous: no plume" card: `static/tutorial/ambiguous_no_plume.png`)
-- [ ] Gap beside the thumbnails (cosmetic)
-- [ ] Memory use with many large files (lazy loading)
+- [x] Gap beside the thumbnails: the toolbar above the image no longer sets the panel width (it wraps instead)
+- [x] Memory use with many large files: lazy loading (per-site LRU cache `SITE_CACHE_MB`, startup index cached in `INDEX_CACHE`); scene ids, lists and rendered images identical to the eager loader; peak memory 17.8 GB -> 0.75 GB
 - [x] Training / test mode: first 15 calibration scenes give feedback (answer, reference outline, overlap, explanation), the other 34 are a scored test with a summary at the end (`build_calibration_key.py`, `app.py`, `static/index.html`); tested through the API and in headless Chromium
 - [ ] Decide with the PI: training is currently all easy scenes (easy-to-hard order); consider moving one cloudy and one ambiguous example into training
 - [ ] Decide with the PI: whether the test score gates the main list or only weights labels (now recorded only)
