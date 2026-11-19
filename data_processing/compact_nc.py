@@ -7,7 +7,7 @@ chunk per acquisition. Values, NaN gaps, dates and attributes are kept.
 Writes to a new folder tree and verifies every file; never touches the source.
 
 Usage:
-    pixi run python compact_nc.py imagery_gee_extra imagery_gee_extra_compact
+    pixi run python data_processing/compact_nc.py imagery_gee_extra imagery_gee_extra_compact
 """
 
 import argparse, sys

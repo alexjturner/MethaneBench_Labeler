@@ -25,8 +25,8 @@ site table:
     <out>/mars_sites.csv
 
 Usage:
-    python mars_targets.py validated_images_all.csv --out mars_targets
-    pixi run python gee_fetch.py --calibration mars_targets/mars_targets.txt --all --out imagery_mars
+    pixi run python data_processing/mars_targets.py validated_images_all.csv --out mars_targets
+    pixi run python data_processing/gee_fetch.py --calibration mars_targets/mars_targets.txt --all --out imagery_mars
 """
 
 import argparse, csv, math, random

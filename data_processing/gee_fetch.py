@@ -39,8 +39,8 @@ Re-running skips sites whose files already contain every target date, so an
 interrupted run can be resumed.
 
 Usage:
-    pixi run python gee_fetch.py --all                     # every dated calibration scene
-    pixi run python gee_fetch.py --per-sensor 4            # stratified subset
+    pixi run python data_processing/gee_fetch.py --all                     # every dated calibration scene
+    pixi run python data_processing/gee_fetch.py --per-sensor 4            # stratified subset
 """
 
 import argparse, json, random, re, sys, time
@@ -53,7 +53,8 @@ import numpy as np
 import netCDF4 as nc
 import ee
 
-DEFAULT_PROJECT = "aerial-history-project"
+DEFAULT_PROJECT = "buyouts-432422"
+REPO = Path(__file__).resolve().parent.parent
 BAND_NAMES = ["blue", "green", "red", "nir", "swir1", "swir2"]
 NODATA = -9999.0
 CS_CLEAR_THRESHOLD = 0.60           # Cloud Score+ cs_cdf >= this is clear
@@ -316,8 +317,8 @@ def existing_days(path: Path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", default=DEFAULT_PROJECT, help=f"GEE cloud project (default: {DEFAULT_PROJECT})")
-    ap.add_argument("--calibration", default="calibration_scenes.txt", type=Path)
-    ap.add_argument("--imagery", default="imagery", type=Path,
+    ap.add_argument("--calibration", default=REPO / "calibration_scenes.txt", type=Path)
+    ap.add_argument("--imagery", default=REPO / "imagery", type=Path,
                     help="original NetCDF imagery, used to prefer sites with a local original")
     ap.add_argument("--out", default="imagery_gee", type=Path)
     ap.add_argument("--all", action="store_true", help="pull every dated calibration scene")
