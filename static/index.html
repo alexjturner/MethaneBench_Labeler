@@ -227,6 +227,29 @@ main {
   letter-spacing: 0.05em;
 }
 .badge-cal  { background: #3d2060; color: var(--cal); }
+/* Training / test mode */
+.cal-feedback { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px;
+                line-height: 1.45; background: var(--bg); }
+.cal-feedback[hidden] { display: none; }
+.no-plume-btn:disabled { opacity: 0.4; cursor: default; }
+.cal-feedback .fb-head { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+.cal-feedback.ok   { border-color: var(--success); }
+.cal-feedback.ok   .fb-head { color: var(--success); }
+.cal-feedback.miss { border-color: var(--warning); }
+.cal-feedback.miss .fb-head { color: var(--warning); }
+.cal-feedback .fb-line { color: var(--text); margin: 2px 0; }
+.cal-feedback .fb-expl { color: var(--muted); margin-top: 6px; }
+.cal-feedback .fb-key  { color: var(--muted); margin-top: 6px; font-size: 12px; }
+.fb-swatch { display: inline-block; width: 18px; border-top: 2px dashed #ffd60a; vertical-align: middle;
+             margin-right: 4px; }
+#cal-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 2000;
+             align-items: center; justify-content: center; padding: 24px; }
+#cal-modal.visible { display: flex; }
+#cal-modal .done-card { text-align: left; max-width: 480px; padding: 32px 32px 26px; }
+#cal-modal .done-card p { margin-bottom: 10px; }
+#cal-modal table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0 14px; }
+#cal-modal td { padding: 4px 6px; border-bottom: 1px solid var(--border); }
+#cal-modal td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .badge-rand { background: #1a3a1a; color: var(--success); }
 
 /* Main image + thumb strip */
@@ -339,9 +362,9 @@ main {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 1.5px solid var(--muted);
+  border: 1.5px solid var(--cal);
   background: none;
-  color: var(--muted);
+  color: var(--cal);
   font: italic 700 11px/1 Georgia, serif;
   cursor: pointer;
   display: inline-flex;
@@ -349,7 +372,7 @@ main {
   justify-content: center;
   padding: 0;
 }
-.info-btn:hover, .info-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.info-btn:hover, .info-btn[aria-expanded="true"] { border-color: var(--cal); background: var(--cal); color: #fff; }
 .layer-info {
   position: absolute;
   left: 8px;
@@ -471,6 +494,15 @@ main {
 .controls-panel .btn-full { font-size: 16px; padding: 12px; }
 
 .submit-section { display: flex; flex-direction: column; gap: 7px; margin-top: auto; }
+/* Short windows: the panel scrolls, but the answer buttons stay pinned to its bottom edge */
+.controls-panel { overflow-y: auto; overscroll-behavior: contain; }
+.submit-section { position: sticky; bottom: -18px; z-index: 5; background: var(--panel);
+                  padding: 8px 0 18px; margin-bottom: -18px; flex-shrink: 0; }
+#location-map { height: clamp(100px, 22vh, 180px); }
+/* While a training answer is shown: only the feedback and "Next scene" */
+.controls-panel.feedback-mode .howto-section,
+.controls-panel.feedback-mode #no-plume-btn { display: none; }
+.cal-feedback { max-height: 38vh; overflow-y: auto; }
 
 .no-plume-btn {
   width: 100%;
@@ -626,6 +658,7 @@ footer .footer-sep { color: var(--border); }
 }
 .example-card.good { border-color: var(--success); }
 .example-card.bad  { border-color: var(--danger); }
+.example-card.ambiguous { border-color: var(--warning); }
 .example-img {
   position: relative;
   aspect-ratio: 1 / 1;
@@ -657,6 +690,7 @@ footer .footer-sep { color: var(--border); }
 }
 .good .example-tag { background: #1a3a1a; color: var(--success); }
 .bad  .example-tag { background: #4a1c1a; color: var(--danger); }
+.ambiguous .example-tag { background: #4a3210; color: var(--warning); }
 .example-body p { color: var(--muted); margin: 0; }
 
 .instr-actions { margin-top: 32px; text-align: center; }
@@ -831,7 +865,7 @@ footer .footer-sep { color: var(--border); }
           </div>
           <div class="thumb-item" data-view="cloudmask" onclick="switchView('cloudmask')" style="display:none">
             <img class="thumb-img" id="thumb-cloudmask" alt="Cloud mask">
-            <span class="thumb-label">Mask</span>
+            <span class="thumb-label">Clouds</span>
           </div>
         </div>
       </div>
@@ -885,6 +919,7 @@ footer .footer-sep { color: var(--border); }
       </div>
 
       <div class="submit-section">
+        <div class="cal-feedback" id="cal-feedback" hidden></div>
         <button class="no-plume-btn" id="no-plume-btn" onclick="toggleNoPlume()">
           ✕&nbsp; No plume visible
         </button>
@@ -908,6 +943,15 @@ footer .footer-sep { color: var(--border); }
     <div class="done-icon">🎉</div>
     <h2>All done — thank you!</h2>
     <p id="done-msg">You've labeled all available scenes. Your contributions will help train better methane detection models.</p>
+  </div>
+</div>
+
+<!-- ── Training / test messages ─────────────────────────────────────────── -->
+<div id="cal-modal" role="dialog" aria-modal="true" aria-labelledby="cal-modal-title">
+  <div class="done-card">
+    <h2 id="cal-modal-title"></h2>
+    <div id="cal-modal-body"></div>
+    <button class="btn btn-primary btn-full" id="cal-modal-btn" onclick="closeCalModal()">Continue</button>
   </div>
 </div>
 
@@ -945,7 +989,7 @@ footer .footer-sep { color: var(--border); }
       (pads, tanks, pits, roads, fields) that could explain a red Methane feature. You cannot draw on this view;
       your polygons are shown as outlines.</li>
     </ul></td></tr>
-      <tr><td>Mask</td><td>Cloud mask from the satellite product, shown only when available. Light areas are flagged as cloud or cloud shadow. Tick <strong>Cloud overlay</strong> above the image to tint those pixels on every view.</td></tr>
+      <tr><td>Clouds</td><td>Cloud mask from the satellite product, shown only when available. Light areas are flagged as cloud or cloud shadow. Tick <strong>Cloud overlay</strong> above the image to tint those pixels on every view.</td></tr>
     </table>
     <p>Click the <strong>&#9432;</strong> button under the image to see how the current layer is calculated.</p>
 
@@ -988,6 +1032,16 @@ footer .footer-sep { color: var(--border); }
         <div class="example-body">
           <span class="example-tag">Bad label: not a plume</span>
           <p>The polygon covers something that is not a plume, such as a surface feature, cloud edge, or noise. Check the other views before labeling.</p>
+        </div>
+      </div>
+      <div class="example-card ambiguous">
+        <div class="example-img">
+          Example image coming soon
+          <img src="/static/tutorial/ambiguous_no_plume.png" alt="Ambiguous Methane signal with no plume example" onerror="this.remove()">
+        </div>
+        <div class="example-body">
+          <span class="example-tag">Ambiguous: no plume</span>
+          <p>The Methane layer can show red patches when there is no plume. Surface features, wet or disturbed ground, cloud and shadow edges, and changes between acquisitions can all look like methane. Compare the RGB and Clouds views: a plume starts at a source and is shaped by the wind. If nothing does, choose <strong>No plume visible</strong>.</p>
         </div>
       </div>
     </div>
@@ -1208,7 +1262,12 @@ async function loadNextScene() {
     document.getElementById('scene-loc').textContent   =
       `${data.clat.toFixed(4)}°N, ${data.clon.toFixed(4)}°E`;
     const badge = document.getElementById('scene-badge');
-    if (data.is_calibration) {
+    if (data.is_calibration && data.calibration) {
+      const c = data.calibration;
+      badge.textContent = `★ ${c.phase === 'training' ? 'Training' : 'Test'} ${c.phase_index + 1}/${c.phase_total}`;
+      badge.className = 'badge badge-cal';
+      if (c.phase_index === 0) showPhaseIntro(c);
+    } else if (data.is_calibration) {
       badge.textContent = '★ Calibration'; badge.className = 'badge badge-cal';
     } else {
       badge.textContent = 'Random';        badge.className = 'badge badge-rand';
@@ -1366,6 +1425,22 @@ function redraw() {
     }
   });
 
+  // Reference outline(s) shown after a training answer (dashed yellow, dark halo for contrast)
+  if (calFeedback && calFeedback.outlines && currentScene) {
+    const sc = canvas.width / currentScene.orig_width;
+    calFeedback.outlines.forEach(o => {
+      if (o.ring.length < 3) return;
+      [['rgba(0,0,0,0.75)', 4, []], ['#ffd60a', 2, [6, 4]]].forEach(([col, w, dash]) => {
+        ctx.beginPath();
+        ctx.moveTo(o.ring[0][0] * sc, o.ring[0][1] * sc);
+        o.ring.slice(1).forEach(p => ctx.lineTo(p[0] * sc, p[1] * sc));
+        ctx.closePath();
+        ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash); ctx.stroke();
+      });
+    });
+    ctx.setLineDash([]);
+  }
+
   // In-progress freehand outline (eraser outlines are orange and shaded)
   const drawCol = eraseMode ? ERASE_COLOR : '#ffffff';
   if (freehandActive && currentPoly.length > 1) {
@@ -1450,7 +1525,7 @@ function simplifyLoop(pts, eps) {
 
 // Press-and-drag draws a freehand outline (only when no click-polygon is in progress)
 canvas.addEventListener('mousedown', e => {
-  if (!currentScene || e.button !== 0 || currentPoly.length > 0) return;
+  if (!currentScene || calFeedback || e.button !== 0 || currentPoly.length > 0) return;
   pressStart = canvasPoint(e);
 });
 
@@ -1485,7 +1560,7 @@ document.addEventListener('mouseup', () => {
 });
 
 canvas.addEventListener('click', e => {
-  if (!currentScene || suppressClick) return;
+  if (!currentScene || calFeedback || suppressClick) return;
   const pt = canvasPoint(e);
   if (currentPoly.length >= 3 && dist(pt, currentPoly[0]) < CLOSE_RADIUS) {
     closePoly(); return;
@@ -1751,6 +1826,13 @@ function updateNoPlumeBtn() {
 // ── Submit ──────────────────────────────────────────────────────────────
 async function submitLabel() {
   if (!currentScene) return;
+  if (calFeedback) {                       // training answer shown: this button moves on
+    const summaryNext = calSummaryPending;
+    clearFeedback();
+    if (summaryNext) { calSummaryPending = false; await showCalSummary(); return; }
+    await loadNextScene();
+    return;
+  }
   if (!noPlume && completedPolys.length === 0) {
     showCanvasMsg('Draw at least one polygon,\nor click "No plume visible"');
     return;
@@ -1774,6 +1856,9 @@ async function submitLabel() {
     const data = await res.json();
     labelCount  = data.labels_completed;
     document.getElementById('hdr-count').textContent = labelCount;
+    calSummaryPending = !!data.calibration_complete;
+    if (data.feedback) { showFeedback(data.feedback); return; }   // training: show the answer first
+    if (calSummaryPending) { calSummaryPending = false; await showCalSummary(); return; }
     await loadNextScene();
   } catch (e) {
     alert('Submit failed: ' + e.message);
@@ -1928,6 +2013,7 @@ function closeInstructions() {
 
 // ── Helpers ─────────────────────────────────────────────────────────────
 function resetDrawingState() {
+  clearFeedback();
   completedPolys = []; polyVisible = []; currentPoly = []; polyHistory = []; noPlume = false;
   if (eraseMode) setEraseMode(false);   // each scene starts in drawing mode
   updatePolyList(); updateNoPlumeBtn();
@@ -1948,6 +2034,93 @@ function showCanvasMsg(text) {
   el.classList.add('visible');
   clearTimeout(canvasMsgTimer);
   canvasMsgTimer = setTimeout(() => el.classList.remove('visible'), 2500);
+}
+
+// ── Training / test mode ────────────────────────────────────────────────
+let calFeedback = null;          // feedback for the training scene just answered
+let calSummaryPending = false;   // the calibration set is finished: show results before moving on
+let calModalAfter = null;        // what the modal's Continue button does
+
+function showFeedback(fb) {
+  calFeedback = fb;
+  const el = document.getElementById('cal-feedback');
+  const pct = v => `${Math.round(v * 100)}%`;
+  let lines = `<div class="fb-line">Reference: <strong>${fb.expected}</strong> · Your answer: <strong>${fb.answer}</strong></div>`;
+  if (fb.iou !== null && fb.iou !== undefined) {
+    lines += `<div class="fb-line">Outline overlap with the reference: <strong>${pct(fb.iou)}</strong></div>`;
+  }
+  el.className = 'cal-feedback ' + (fb.correct ? 'ok' : 'miss');
+  el.innerHTML = `<div class="fb-head">${fb.correct ? '✓ Correct' : '✗ Not quite'}</div>${lines}
+    <div class="fb-expl">${fb.explanation}</div>
+    ${fb.outlines && fb.outlines.length ? '<div class="fb-key"><span class="fb-swatch"></span>Reference outline</div>' : ''}`;
+  el.hidden = false;
+  document.getElementById('btn-submit').textContent = 'Next scene →';
+  document.getElementById('no-plume-btn').disabled = true;
+  document.querySelector('.controls-panel').classList.add('feedback-mode');
+  el.scrollIntoView({block: 'nearest'});
+  switchView('zscore');   // the answer is easiest to judge on the Methane layer
+}
+
+function clearFeedback() {
+  calFeedback = null;
+  const el = document.getElementById('cal-feedback');
+  if (el) { el.hidden = true; el.innerHTML = ''; }
+  const btn = document.getElementById('btn-submit');
+  if (btn) btn.textContent = 'Submit →';
+  const np = document.getElementById('no-plume-btn');
+  if (np) np.disabled = false;
+  document.querySelector('.controls-panel')?.classList.remove('feedback-mode');
+}
+
+function showCalModal(title, html, button, after) {
+  document.getElementById('cal-modal-title').textContent = title;
+  document.getElementById('cal-modal-body').innerHTML = html;
+  document.getElementById('cal-modal-btn').textContent = button || 'Continue';
+  calModalAfter = after || null;
+  document.getElementById('cal-modal').classList.add('visible');
+}
+
+function closeCalModal() {
+  document.getElementById('cal-modal').classList.remove('visible');
+  const after = calModalAfter;
+  calModalAfter = null;
+  if (after) after();
+}
+
+function showPhaseIntro(c) {
+  if (c.phase === 'training') {
+    showCalModal('Training: ' + c.phase_total + ' scenes',
+      `<p>The first ${c.phase_total} scenes are practice. After each one you will see the answer: whether
+       the scene has a plume, the reference outline (dashed yellow, on the Methane view) and a short
+       explanation.</p>
+       <p>Label each scene as you normally would, then press <strong>Next scene</strong> to continue.</p>`,
+      'Start training');
+  } else {
+    showCalModal('Test: ' + c.phase_total + ' scenes',
+      `<p>Training is done. The next ${c.phase_total} scenes are a short test: label them the same way.
+       Answers are not shown during the test; you will see your results at the end.</p>
+       <p>Some scenes are harder: faint plumes, partly cloudy scenes, and scenes where the Methane
+       layer lights up without a plume.</p>`,
+      'Start the test');
+  }
+}
+
+async function showCalSummary() {
+  let html = '<p>Your results could not be loaded, but your answers are saved.</p>';
+  try {
+    const r = await (await fetch(`/api/calibration/summary?user_id=${encodeURIComponent(userId)}`)).json();
+    const t = r.test, tr = r.training;
+    const row = (k, v) => `<tr><td>${k}</td><td>${v}</td></tr>`;
+    html = `<p>Thank you, the calibration set is complete. Next come the main scenes, in random order.</p>
+      <table>
+        ${row('Test: correct plume / no-plume calls', `${t.correct} of ${t.n}`)}
+        ${row('Test: plumes found', `${t.plumes_found} of ${t.plumes}`)}
+        ${row('Test: scenes without a plume called correctly', `${t.no_plume_correct} of ${t.no_plumes}`)}
+        ${t.mean_iou !== null ? row('Test: mean outline overlap with the reference', `${Math.round(t.mean_iou * 100)}%`) : ''}
+        ${row('Training: correct calls', `${tr.correct} of ${tr.n}`)}
+      </table>`;
+  } catch (e) { /* keep the fallback text */ }
+  showCalModal('Calibration complete', html, 'Continue to labelling', () => loadNextScene());
 }
 
 function showDone(msg) {
