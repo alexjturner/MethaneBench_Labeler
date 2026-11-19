@@ -2,35 +2,69 @@
 
 ## On the server
 
-- [ ] Set up `gee-imagery` there and log in to Earth Engine (README_TESTING.md, "GEE imagery and reference scenes on the server")
-- [ ] Copy the T7 drive pulls (MARS-S2L, controlled releases, PI calibration) and run the test deployment
-- [ ] Fuller MARS-S2L pull (more labelled dates per site), then rerun `select_calibration.py` on it
+- [x] Set up `gee-imagery` there and log in to Earth Engine (project `buyouts-432422`)
+- [x] ~~Copy the T7 drive pulls~~ re-pulled fresh on the server instead (`/home/disk/hermes00/hikarim/MethaneBench/data/existing_studies`, = `$DATA`)
+- [ ] Run the test deployment on `imagery_ref`
+- [ ] Fuller MARS-S2L pull (6 + 6 dates per site and sensor; running), then rerun `select_calibration.py` on it
 - [ ] Pull more reference detections, so the calibration set does not rest on MARS-S2L alone:
-  - [ ] He et al. 2024, PNAS: 776 Landsat 5 plumes in Turkmenistan, 1986–2011 ([Dryad](https://datadryad.org/stash/dataset/doi:10.5061/dryad.4mw6m90hp)); covers the PI's Landsat 4/5 scenes
-  - [ ] Ehret et al. 2022, ES&T: ~1,200 Sentinel-2 events, Nov 2017 – Jun 2021 ([arXiv:2110.11832](https://arxiv.org/abs/2110.11832)); find the data link
-  - [ ] Irakulis-Loitxate et al. 2022, ES&T: 29 west Turkmenistan emitters, Sentinel-2/Landsat 2017–2020; transcribe dates from the paper and supplement
-  - [ ] Varon et al. 2021, AMT: dated Sentinel-2 detections at Hassi Messaoud and Korpeje; transcribe from the paper tables
-  - [ ] Ehrenberg AZ 2021 controlled releases (Sherwin et al. 2023, Sci Rep): pull overpasses, get release rates
+  - [x] He et al. 2024, PNAS: 776 Landsat 5 plumes (114 sites) pulled, 160 targets (`he_targets.py`); plus their 939 hand-labelled S2/L8/L7 training scenes (`he_labels_targets.py`, 216 targets; agree with MARS on 403 of 446 shared days)
+  - [x] ~~Ehret et al. 2022~~: the SI XLSX has only flux and country (no positions or dates); not usable. Could ask the authors for the full list
+  - [x] Irakulis-Loitxate et al. 2022: positions from SI Table S2, dates digitized from Fig. S7 (`irakulis_targets.py`; check in `irakulis_check.txt`). Goturdepe/Barsa-Gelmez unreadable (overlapping orbits). 79 targets, no flux
+  - [x] Varon et al. 2021, AMT: no detection table in the paper; the 11 dates stated in the text are in `$DATA/varon2021/targets/varon_targets.txt` (MARS agrees on all 10 it has). The full series is only in Figs. 6 and 8
+  - [x] Ehrenberg AZ 2021 controlled releases: in MARS-S2L (7 plume dates, 19 Oct – 3 Nov 2021), pulled with `release_targets.py`
+  - [ ] Metered release rates for Ehrenberg 2021 / Casa Grande 2022, 2024: Sherwin repo now in `$DATA/sherwin2023/Controlled_Release_2021` (matchedDF_Satellites_*.csv), not yet joined
   - [ ] MethaneS2CM (Hugging Face, CC BY-NC): Carbon Mapper plumes paired with Sentinel-2; use as candidate sites, not answers (plumes may not show in Sentinel-2)
-  - Not using: Rouet-Leduc & Hulbert 2024 (results in doubt), CH4Net (no coordinates or dates), S2MetNet (simulated plumes)
+  - Not using: Rouet-Leduc & Hulbert 2024 (results in doubt), CH4Net (npy with no metadata; matching to site/date looked feasible but skipped), S2MetNet (simulated plumes)
 
 ## Calibration set
 
-- [ ] Rebuild the obvious / harder / no-plume tiers so each samples across sources, not mostly MARS-S2L
-- [ ] Decide with the PI: original literature-site list, reference-based lists, or a mix
+- [x] Emitter locations from all sources compiled: `data_processing/compile_emitters.py` -> `$DATA/reference_emitters/emitter_locations.csv`, `emitter_sites.csv`
+- [x] PI's cited papers pulled to `$DATA/<study>/`: Gorroño 2023, Schuit 2023 (+ TROPOMI 2021 list, high-res scene table), Guanter 2026 (+ MethaneSAT plume tables), Lauvaux 2022 (arXiv)
+- [x] Browser downloads: Naus 2023, Gvakharia 2017, Cusworth 2022, Frankenberg 2016, Lauvaux 2022 (Science + SM) are in `$DATA/<study>/`
+- [x] Read Naus, Gvakharia, Cusworth, Frankenberg, Lauvaux: Naus SI Table S4 (11 S2 super-emitters + GHGSat flare) and Cusworth's Carbon Mapper plume list (Zenodo 5606120) added to `compile_emitters.py`; Lauvaux (TROPOMI list only via Kayrros), Frankenberg (figures only) and Gvakharia (aircraft, no coordinates) give no usable positions
+- [ ] PI basin points still without a precise emitter within ~5 km: Hassi R'Mel point is 13 km from Naus R01, Basra, Ahvaz, Gachsaran, Widyan, Carlsbad, Shanxi Datong/Qinshui, Kuzbass, Yamburg, Four Corners, Agadem, Niger Delta, Maracaibo, Maturin, Bakken, Ekibastuz
+- [ ] PI list citations: Guanter+ ACP 2026 does discuss Widyan (Iran), Zagros, Maturin, Appalachian and West Siberia, but its supplement plume tables only cover Appalachian, Maturin, Zagros, Permian, South Caspian, Amu-Darya, Haynesville (no positions for Widyan or West Siberia); Agadem, Niger Delta, Maracaibo, Ekibastuz, Rumaila have no citation
+- [x] Rebuild calibration in the PI's structure on known emitter locations: `data_processing/build_calibration_v2.py` -> `calibration_scenes_v2.txt` + `hold_scenes_v2.txt` (PI's file untouched)
+- [x] Served lists: `lists/calibration.txt` (49, easy to hard, incl. cloudy and ambiguous), `lists/labelling.txt` (3,121 at 425 known emitter sites, country cap 15 %), `lists/hold.txt`; deploy folder `data/deploy` (`data_processing/build_lists.py`)
+- [ ] Review the calibration contact sheets (`plots/review_sheet/calibration/`, MARS outlines black, He masks magenta) with the PI
+- [x] Our Methane layer vs MARS's own enhancement (MBMP), same scene and outline, 720 Landsat plumes (`data_processing/mars_mbmp_contrast.py` + `compare_layers.py`, plot in `plots/compare_layers/`): contrast in noise units agrees (Spearman 0.59; medians 1.18 ours, 1.33 MARS); 108 strong in both, 168 weak in both, only 23 strong in MARS but weak in ours. Faint plumes are mostly faint in MARS too (an earlier raw-z measure had overstated the gap)
+- [ ] Only 279 of those 720 plume scenes are both clear and free of a scene-wide Methane-layer shift: the shift issue affects many plume scenes
+- [ ] Check the live server's memory before deploying (~18 GB for the deploy folder)
+- [ ] Use an ambiguous scene (e.g. Iraq flare smoke, sentinel2 2022-08-18) for `static/tutorial/ambiguous_no_plume.png` once the PI agrees
+
+- [x] Rebuild the tiers so each samples across sources (`$DATA/imagery_ref`, 60 scenes; added a "rate unknown" plume tier)
+- [x] ~~Decide with the PI~~: PI's structure, limited to known emitter locations, with the larger set
 - [ ] Decide whether the PI's sites with no dated labels stay as practice scenes
 - [ ] Tell the PI: several "negative example" CH4Net sites have MARS-confirmed plumes (T21: 96, T23: 28, T8: 8, T4: 5, T2: 4, T13: 1)
-- [ ] Identify the 2024 controlled-release site in MARS-S2L (41.28°N, 110.93°W; no plumes)
-- [ ] Dated labels for coal and landfill sites (Shanxi, Kuzbass, Casablanca)
+- [x] Identify the 2024 controlled-release site in MARS-S2L: `CNT_REL_P0_2024` (41.2760, -110.9300), split "Not Used", 372 images 2020–2024, 0 plumes; used as no-plume scenes
+- [ ] Dated labels for coal and landfill sites (Shanxi, Kuzbass, Casablanca): MARS has none (its 14 coal sites and 4 waste sites have 0 plumes, none in Shanxi, Kuzbass or Casablanca); needs another source
+
+## Plume delineations (outlines / masks)
+
+- [x] MARS-S2L analyst outlines (WKT, `plume` column of validated_images_all.csv): S2 + L8/9; drawn on review sheets
+- [x] He et al. 2024 hand masks: 663 positive scenes extracted to `$DATA/he2024/masks/` (`pos_labeller_*__0.npz`, per-pixel lat/lon); drawn on review sheets
+- [ ] CH4Net (Vaughan 2024): 925 hand masks in `$DATA/vaughan2024/ch4net`, but no site/date metadata (matching skipped)
+- [x] MethaneSET L8/9 finetune downloaded to `$DATA/contreras2026_methaneset/l89-finetune` (1.68 GB): its 1,353 plume polygons are MARS's (1,351 of 1,352 identical to the MARS CSV, IoU > 0.99; 1 at 0.87; 1 not in our CSV), so no new Landsat delineations. It does add MARS's own MBMP enhancement (`ch4` leaf) per plume, a 10 m raster mask, three extra backgrounds and OmniCloudMask cloud fractions
+- [x] Carbon Mapper 2020-21 airborne rasters downloaded to `$DATA/cusworth2022/geotiffs` (130 MB); 178 of its plumes fall in our US chips but only 1 on a date we have imagery (229 kg/h), so no same-day outlines for our scenes. The GEE community copy (`projects/sat-io/open-datasets/carbon-mapper/plume_geo`) needs the GEE community catalog "insiders" programme, which our project lacks
+- [ ] MethaneSET (Contreras et al., Sci. Data, under review; HF tacofoundation/methaneset): S2 finetune 3,552 (6.1 GB) and L8/9 finetune 1,353 (1.7 GB) plume chips with expert-verified masks, CRS/geotransform and dates per sample; masks from IMEO MARS (so largely overlap MARS-S2L); EMIT subset (1.2 TB) has IMEO + Carbon Mapper masks. Licence CC BY-NC-SA 4.0 on HF, CC-BY-4.0 on source.coop for L8/9 (check)
+- [ ] MethaneS2CM (HF H1deaki/MethaneS2CM, CC BY-NC 4.0; masks-only: Lucab95/MethaneS2CM_plume_only): Carbon Mapper plume masks reprojected onto 32 x 32 S2 chips; plumes from airborne/EMIT, may not show in S2
+- [ ] Carbon Mapper data portal API (registration; includes satellite EMIT / Tanager plumes, more likely to match our dates than the airborne set)
+- [ ] Schuit 2023 high-res scenes: 15 GHGSat / PRISMA / S2 plume images embedded in the Zenodo map (could be thresholded into masks)
+- [ ] Figures only (would need digitizing): Irakulis Fig. S4 (PRISMA/ZY1), Naus Fig. S5 (S2 per site), Varon Figs. 2/4, Frankenberg (AVIRIS-NG)
+- Not useful for S2/Landsat delineations: STARCOP (AVIRIS-NG airborne), Guanter 2026 (source points only), Ehret, Lauvaux, Sherwin, Gvakharia
 
 ## Labeler
 
 - [ ] Commit and open a PR for `gee-imagery` (never push to main)
+- [x] Data processing scripts moved to `data_processing/` (run from the repo root)
 - [ ] Scene-wide shifts in the Methane layer (~25% of scenes off by > 1σ); median centring on hold
-- [ ] Tutorial images on the instructions page are placeholders
+- [ ] Tutorial images on the instructions page are placeholders (good, too large, not a plume, and the new "Ambiguous: no plume" card: `static/tutorial/ambiguous_no_plume.png`)
 - [ ] Gap beside the thumbnails (cosmetic)
 - [ ] Memory use with many large files (lazy loading)
-- [ ] Labeler scoring against reference masks and releases (later)
+- [x] Training / test mode: first 15 calibration scenes give feedback (answer, reference outline, overlap, explanation), the other 34 are a scored test with a summary at the end (`build_calibration_key.py`, `app.py`, `static/index.html`); tested through the API and in headless Chromium
+- [ ] Decide with the PI: training is currently all easy scenes (easy-to-hard order); consider moving one cloudy and one ambiguous example into training
+- [ ] Decide with the PI: whether the test score gates the main list or only weights labels (now recorded only)
+- [ ] MARS outlines are often tighter than the visible plume, so outline overlap is a rough guide, not a grade
 
 ## Data and admin
 
