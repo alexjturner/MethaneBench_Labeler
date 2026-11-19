@@ -124,38 +124,88 @@ pixi install
 pixi run earthengine authenticate --auth_mode=notebook   # headless: paste the code from the browser
 ```
 
-The pulls use the GEE project `aerial-history-project` (`--project` to change).
+The pulls use the GEE project `buyouts-432422` (`--project` to change).
 
-## 2. Copy what is already pulled (for the test deployment)
-
-The calibration lists index into these exact files, so copy them rather than
-re-pulling. From the laptop, with the T7 drive mounted:
+On the server, `$DATA` is `/home/disk/hermes00/hikarim/MethaneBench/data/existing_studies`
+(one folder per study: papers, supplements, reference data and their GEE pulls; `../aux`
+holds other inputs such as OGIM). The scripts are in `data_processing/`; run them from the
+repo root. There is
+no `tmux` or `screen` there, so run long pulls detached and follow the log:
 
 ```tcsh
-rsync -av --progress "/Volumes/T7 Shield/MethaneBench/" <user>@<server>:$DATA/ --exclude co2_transfer
+setsid nohup pixi run python -u data_processing/gee_fetch.py ... >& $DATA/<pull>.log < /dev/null &
 ```
 
-| Folder | Contents |
-|---|---|
-| `mars_s2l/meta/` | MARS-S2L `validated_images_all.csv` (labels + plume outlines) |
-| `mars_s2l/imagery/` | 2,159 MARS target dates; `calibration_mars.txt` (45 scenes: obvious / harder / no plume) |
-| `controlled_releases/imagery/` | Casa Grande 2022 overpasses; `calibration_releases.txt` (14 scenes) |
-| `pi_calibration/` | the original calibration pull (`imagery_gee_compact/`, `imagery_gee_extra_compact/`) |
-| `proposals/additional_sites.csv` | candidate sites for further pulls |
+Re-running a pull resumes it, skipping sites already complete. Files are written
+compact (int16); the MARS pull averages about 12 MB per site, sensor and year.
 
-## 3. Test deployment
+## 2. Reference pulls
 
-The app reads one imagery folder. To serve the MARS and release scenes
-together, link both pulls into one folder and join the two lists:
+Each list below is in the calibration format with the reference label in the
+comment; `gee_fetch.py` turns it into a pull folder.
+
+| Source | Targets from | Pull folder |
+|---|---|---|
+| MARS-S2L (UNEP IMEO analyst labels) | `mars_targets.py` on `mars_s2l/meta/validated_images_all.csv` | `mars_s2l/imagery_full` |
+| Stanford controlled releases (Ehrenberg 2021, Casa Grande 2022/2024, 2024 site), MARS-labelled | `release_targets.py` on the same CSV | `controlled_releases/imagery` |
+| Varon et al. 2021 (dates stated in the paper) | hand-written `varon2021/targets/varon_targets.txt` | `varon2021/imagery` |
+| He et al. 2024 Landsat 5 detections (plumes only, with flux) | `he_targets.py` on `he2024/meta/L5_detections.csv` | `he2024/imagery` |
+| He et al. 2024 hand-labelled training scenes (S2/L8, plume + no plume, no flux) | `he_labels_targets.py` on the file list of `augmented_labelled_data.tar.gz` | `he2024/labels_imagery` |
+| Irakulis-Loitxate et al. 2022 (Table S2 positions, dates digitized from Fig. S7, no flux) | `irakulis_targets.py` on the SI PDF | `irakulis-loitxate2022/imagery` |
+
+Not used: Ehret et al. 2022 (the SI XLSX has only flux and country, no
+positions or dates). The Dryad and ACS files need a browser download.
 
 ```tcsh
-cd $DATA
-foreach s ( sentinel2 landsat_89 )
-  mkdir -p imagery_ref/$s
-  ln -s $DATA/mars_s2l/imagery/normalized/$s/*.nc imagery_ref/$s/
-  ln -s $DATA/controlled_releases/imagery/normalized/$s/*.nc imagery_ref/$s/
-end
-cat mars_s2l/imagery/calibration_mars.txt controlled_releases/imagery/calibration_releases.txt > imagery_ref/calibration_ref.txt
+set CSV = $DATA/mars_s2l/meta/validated_images_all.csv   # from huggingface.co/datasets/UNEP-IMEO/MARS-S2L
+
+pixi run python data_processing/mars_targets.py $CSV --k-plume 6 --k-clear 6 --out $DATA/mars_s2l/targets_full
+pixi run python data_processing/gee_fetch.py --calibration $DATA/mars_s2l/targets_full/mars_targets.txt \
+    --all --out $DATA/mars_s2l/imagery_full
+
+pixi run python data_processing/release_targets.py $CSV --out $DATA/controlled_releases/targets
+pixi run python data_processing/gee_fetch.py --calibration $DATA/controlled_releases/targets/release_targets.txt \
+    --all --out $DATA/controlled_releases/imagery
+
+pixi run python data_processing/gee_fetch.py --calibration $DATA/varon2021/targets/varon_targets.txt \
+    --all --out $DATA/varon2021/imagery
+
+pixi run python data_processing/he_targets.py $DATA/he2024/meta/L5_detections.csv --out $DATA/he2024/targets
+pixi run python data_processing/gee_fetch.py --calibration $DATA/he2024/targets/he_targets.txt --all --out $DATA/he2024/imagery
+
+tar -tzf $DATA/he2024/meta/augmented_labelled_data.tar.gz > $DATA/he2024/meta/augmented_labelled_data_filelist.txt
+pixi run python data_processing/he_labels_targets.py $DATA/he2024/meta/augmented_labelled_data_filelist.txt \
+    --out $DATA/he2024/labels_targets --mars $CSV
+pixi run python data_processing/gee_fetch.py --calibration $DATA/he2024/labels_targets/he_labels_targets.txt \
+    --all --out $DATA/he2024/labels_imagery
+
+pixi run python data_processing/irakulis_targets.py $DATA/irakulis-loitxate2022/meta/es1c04873_si_001.pdf \
+    --out $DATA/irakulis-loitxate2022/targets --mars $CSV      # also writes irakulis_check.txt
+pixi run python data_processing/gee_fetch.py --calibration $DATA/irakulis-loitxate2022/targets/irakulis_targets.txt \
+    --all --out $DATA/irakulis-loitxate2022/imagery
+```
+
+All emitter locations from these sources and the papers cited in the PI's list are
+compiled into `$DATA/reference_emitters/emitter_locations.csv` and `emitter_sites.csv`:
+
+```tcsh
+pixi run python data_processing/compile_emitters.py --out $DATA/reference_emitters
+```
+
+Check free space (`df -h $DATA`) first: the MARS 6 + 6 pull is about 750
+site-sensor-years (~9 GB).
+
+## 3. Calibration list and test deployment
+
+`select_calibration.py` draws the obvious / harder / rate unknown / no plume tiers across all
+the pulls given (each tier split evenly over sources), links the chosen files
+into one imagery folder and writes the list there. acq_idx changes with each
+pull, so rerun it after any re-pull.
+
+```tcsh
+pixi run python data_processing/select_calibration.py $DATA/mars_s2l/imagery_full \
+    $DATA/controlled_releases/imagery $DATA/varon2021/imagery $DATA/he2024/imagery \
+    $DATA/he2024/labels_imagery $DATA/irakulis-loitxate2022/imagery --link-dir $DATA/imagery_ref
 
 cd /path/to/MethaneBench_Labeler
 setenv IMAGERY_PATH $DATA/imagery_ref
@@ -165,26 +215,79 @@ setenv MPLCONFIGDIR /tmp
 pixi run uvicorn app:app --host 127.0.0.1 --port 8001
 ```
 
-Then forward port 8001 as in section 2 above. The same rules apply: never
-port 63951, keep `--host 127.0.0.1`.
+`$DATA/imagery_ref/calibration_ref.csv` lists each scene's tier, source, label
+and flux. Forward port 8001 as in "Run the test server" above. The same rules
+apply: never port 63951, keep `--host 127.0.0.1`.
 
-## 4. Fuller pull
+## 4. Calibration list v2 (PI set-up on the reference data)
 
-Run long pulls in `tmux` or `screen`. Re-running a command resumes it, skipping
-sites already complete. Files are written compact (int16); the MARS pull averaged
-about 12 MB per site, sensor and year.
+`calibration_scenes_v2.txt` keeps the PI's sites, order and sensor/time spread
+(`calibration_scenes.txt` is left as is) and swaps each scene for the nearest
+reference-labelled date in the chip; scenes with no reference label keep his date
+and have no expected answer. It adds further known emitter sites in his tiers 1, 2
+and 6. Unlabelled scenes at known-emission sites go to `hold_scenes_v2.txt`
+(not served).
 
 ```tcsh
-# MARS-S2L: more labelled dates per site and sensor (default 2 + 2)
-pixi run python mars_targets.py $DATA/mars_s2l/meta/validated_images_all.csv \
-    --k-plume 6 --k-clear 6 --out $DATA/mars_s2l/targets_full
-pixi run python gee_fetch.py --calibration $DATA/mars_s2l/targets_full/mars_targets.txt \
-    --all --out $DATA/mars_s2l/imagery_full
+pixi run python data_processing/build_calibration_v2.py targets --out $DATA/calibration_v2
+pixi run python data_processing/gee_fetch.py --calibration $DATA/calibration_v2/targets.txt \
+    --all --out $DATA/calibration_v2/imagery
+pixi run python data_processing/build_calibration_v2.py finalize --out $DATA/calibration_v2
 
-# Calibration lists for the new pull (acq_idx changes with each pull)
-pixi run python select_calibration.py $DATA/mars_s2l/imagery_full \
-    --out $DATA/mars_s2l/imagery_full/calibration_mars.txt
+setenv IMAGERY_PATH $DATA/calibration_v2/imagery/normalized
+setenv CALIBRATION_FILE calibration_scenes_v2.txt
 ```
 
-Check free space (`df -h $DATA`) before the MARS pull: the 2 + 2 pull was
-9.2 GB, and each extra target year adds background for that site and sensor.
+## 5. Lists to serve (calibration, main list, HOLD)
+
+`build_lists.py` builds the served lists from all the pulls above (no new pull) and
+a folder of symlinks to just the files they use:
+
+| File | What |
+|---|---|
+| `lists/calibration.txt` | 49 scenes shown first, easy to hard (obvious plumes and clean no-plume scenes, then moderate, then subtle / Landsat 4/5 / partly cloudy, with two "ambiguous" no-plume scenes where the Methane layer lights up); one per site |
+| `lists/labelling.txt` | main list: labelled scenes at known emitter sites, shuffled, no country above 15 % |
+| `lists/hold.txt` | unlabelled clear scenes at known emitter sites; not served |
+| `lists/*.csv` | per-scene features (cloud, Methane-layer offset, signal, plume contrast inside the MARS outline) |
+
+Calibration difficulty uses the plume contrast inside MARS's own outline in our Methane layer,
+in units of background noise (obvious >= 3, moderate >= 2, subtle >= 1; plumes must reach the
+chip centre). `compare_layers.py` shows this contrast agrees with MARS's own enhancement
+(MethaneSET `ch4`, step 1 `mars_mbmp_contrast.py`). `review_sheet.py` draws MARS outlines (black)
+and He et al. masks (magenta) on the Methane view.
+
+```tcsh
+pixi run python data_processing/build_lists.py --deploy /home/disk/hermes00/hikarim/MethaneBench/data/deploy
+pixi run python data_processing/check_sources.py           # re-checks every answer against the raw labels
+pixi run python data_processing/review_sheet.py lists/calibration.csv   # contact sheets, plots/review_sheet/
+
+pixi run preview-deploy      # deploy folder + lists/calibration.txt + lists/labelling.txt, port 8001
+```
+
+`preview-deploy` (in `pixi.toml`) sets `IMAGERY_PATH` to the deploy folder, the two lists,
+`DB_PATH=./test_labels.db` and port 8001; forward the port as in "Run the test server".
+
+The deploy folder holds about 760 files; the app used about 18 GB of memory with it.
+
+## 6. Training / test mode
+
+With an answer key next to the calibration list (`lists/calibration_key.json`, found
+automatically for `lists/calibration.txt`, or set `CALIBRATION_KEY`), the first 15
+calibration scenes are training and the other 34 a test:
+
+- Training: after each submit the labeller sees whether the scene has a plume, the
+  reference outline (MARS / He et al., dashed yellow, on the Methane view), the outline
+  overlap and a short explanation, then presses **Next scene**.
+- Test: no answers shown; a summary at the end (plume / no-plume calls, plumes found,
+  outline overlap), then the main list.
+- Every calibration answer is scored into the `calibration_scores` table (also in
+  `/api/export/labels`); `/api/calibration/summary?user_id=...` gives one labeller's results.
+- Without a key file the app behaves as before (no feedback, no scoring).
+
+```tcsh
+pixi run python data_processing/build_calibration_key.py --n-train 15   # after build_lists.py
+```
+
+The overlap is against MARS's outline, which is often tighter than the visible plume,
+so a low overlap is not necessarily a bad outline.
+
