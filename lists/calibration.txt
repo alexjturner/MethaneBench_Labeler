@@ -1,0 +1,59 @@
+# Calibration list (data_processing/build_lists.py): shown to every labeller first, easy to hard.
+# 49 scenes, one per site; answers from reference labels in the 4 x 4 km chip.
+# acq_idx refers to the files in /home/disk/hermes00/hikarim/MethaneBench/data/deploy
+# instrument  clat  clon  acq_idx  # date | expected | reference
+
+# ── easy ──
+landsat_89     39.4739   53.7429    26    # 2023-10-07 | plume | mars 44524 kg/h | obvious plume; cloud 0%; plume contrast 6.6 | PI site: CH4Net T4 (1% positive — negative example); MARS T_5; Turkmenistan
+sentinel2      36.4279   61.4780     8    # 2023-03-31 | no plume | mars | clean no plume; cloud 0%; signal 0.6 | PI site: Turkmenistan Ahal province / NE Iran (119 detections); MARS Te_M_2; Turkmenistan
+landsat_89     38.8552   54.2350    19    # 2023-08-28 | plume | mars 14837 kg/h | obvious plume; cloud 0%; plume contrast 10.3 | tier 1; MARS T_14; Turkmenistan
+sentinel2      15.5843   46.0345    24    # 2024-10-03 | no plume | mars | clean no plume; cloud 0%; signal 0.4 | tier 1; MARS EMIT_CH4_PlumeComplex-233; Yemen
+sentinel2      28.9037   20.9816    18    # 2019-07-20 | plume | mars 47926 kg/h | obvious plume; cloud 0%; plume contrast 14.5 | tier 2; MARS L_15; Libya
+sentinel2      32.8639    3.0966    25    # 2024-09-10 | no plume | mars | clean no plume; cloud 0%; signal 0.5 | tier 2; MARS DZA_m79ikpqkt; Algeria
+sentinel2      38.4940   54.1980    58    # 2022-09-01 | plume | mars 8376 kg/h | obvious plume; cloud 0%; plume contrast 4.2 | PI site: CH4Net T17/Korpeje compressor (10%, Turkmenistan); MARS T_20; Turkmenistan
+sentinel2      34.7333   39.0383    25    # 2024-09-28 | no plume | mars | clean no plume; cloud 0%; signal 0.6 | tier 6; MARS SYR_1; Syrian Arab Republic
+landsat_89     38.5575   54.2005    28    # 2024-11-10 | plume | mars 6945 kg/h | obvious plume; cloud 0%; plume contrast 6.0 | tier 1; MARS T_17; Turkmenistan
+landsat_89     45.0920   55.0812    17    # 2018-11-01 | no plume | mars | clean no plume; cloud 0%; signal 0.2 | PI site: Kazakhstan Pre-Caspian basin (5 detections); MARS K_9; Kazakhstan
+sentinel2      38.5685   62.7897    23    # 2023-10-02 | plume | mars 49414 kg/h | obvious plume; cloud 0%; plume contrast 11.5 | tier 2; MARS Tc_13_1; Turkmenistan
+sentinel2      36.4185   61.5775    20    # 2024-08-07 | no plume | mars | clean no plume; cloud 0%; signal 0.5 | tier 1; MARS TKM_lat36p406lon61p558; Turkmenistan
+landsat_89     31.6584    5.9054    12    # 2020-07-12 | plume | he2024_labels; mars 6705 kg/h | obvious plume; cloud 0%; plume contrast 3.7 | PI site: Hassi Messaoud M08 well-pad, Algeria (Varon+ AMT 2021); MARS A_35; Algeria
+landsat_89     28.8521   19.7725    17    # 2024-07-17 | no plume | mars | clean no plume; cloud 0%; signal 0.4 | tier 2; MARS EMIT_CH4_PlumeComplex-2180; Libya
+landsat_89     28.4731   21.8195    17    # 2024-08-03 | plume | mars 6349 kg/h | obvious plume; cloud 0%; plume contrast 5.8 | tier 1; MARS Masrab_1; Libya
+landsat_89     46.5495   64.6710    14    # 2023-06-30 | no plume | mars | clean no plume; cloud 0%; signal 0.3 | tier 6; MARS EMIT_0024; Kazakhstan
+
+# ── medium ──
+sentinel2      38.5800   54.2090    23    # 2019-10-17 | plume | irakulis2022; mars 6481 kg/h | moderate plume; cloud 0%; plume contrast 2.1 | PI site: CH4Net T13 (0% positive — negative example); MARS D.1; Turkmenistan
+sentinel2      28.4600    1.5050    26    # 2017-12-01 | plume | he2024_labels | rate unknown plume; cloud 0%; signal 0.6 | PI site: Algeria south — Illizi/Tamanrasset basin (3 detections); He et al. 2024 labelled site 28.460, 1.505; Algeria
+sentinel2      39.4500   53.6810    49    # 2024-08-24 | no plume | mars | no plume, some signal; cloud 0%; signal 0.6 | PI site: CH4Net T8 (0% positive — negative example); MARS T_9; Turkmenistan
+landsat_89     38.6617   64.7745    22    # 2023-09-04 | plume | mars 9135 kg/h | moderate plume; cloud 0%; plume contrast 2.7 | tier 1; MARS EMIT_0059; Turkmenistan
+sentinel2      39.4969   53.6367    25    # 2020-09-19 | plume | he2024_labels | rate unknown plume; cloud 0%; signal 1.4 | tier 1; MARS T_1; Turkmenistan
+sentinel2      35.3703   38.6140    24    # 2024-08-19 | no plume | mars | no plume, some signal; cloud 0%; signal 0.6 | tier 1; MARS EMIT_CH4_PlumeComplex-1987; Syrian Arab Republic
+sentinel2      33.6145   42.5919    29    # 2023-10-18 | plume | mars 1901 kg/h | moderate plume; cloud 0%; plume contrast 2.2 | tier 2; MARS EMIT_CH4_PlumeComplex-2535; Iraq
+sentinel2      31.7290 -103.7850     2    # 2019-01-26 | plume | he2024_labels | rate unknown plume; cloud 0%; signal 2.0 | tier 2; He et al. 2024 labelled site 31.722, -103.794; United States of America
+landsat_89     32.1437 -101.6583    21    # 2024-09-11 | no plume | mars | no plume, some signal; cloud 0%; signal 0.9 | tier 2; MARS PB_K_0008; United States of America
+landsat_89     38.6820   54.3138    22    # 2023-09-29 | plume | mars 3050 kg/h | moderate plume; cloud 0%; plume contrast 2.2 | tier 1; MARS Te_N_13; Turkmenistan
+sentinel2      32.2240 -103.4920    17    # 2019-07-20 | plume | he2024_labels | rate unknown plume; cloud 0%; signal 0.7 | PI site: Permian Basin NM — Eddy County (3 detections); MARS USA_hfq12m309; United States of America
+landsat_89     31.8740    6.2031    26    # 2024-10-27 | no plume | mars | no plume, some signal; cloud 0%; signal 0.8 | tier 6; MARS DZA_m7mzzi2gp; Algeria
+sentinel2      32.4346 -101.8308    35    # 2023-11-21 | plume | mars 8974 kg/h | moderate plume; cloud 0%; plume contrast 2.6 | tier 2; MARS PB_K_0001; United States of America
+sentinel2      31.7310 -102.0420    84    # 2024-10-03 | no plume | mars | no plume, some signal; cloud 0%; signal 1.0 | PI site: Permian Basin Midland compressor, TX (Ehret+ EST 2022); MARS S2_x; United States of America
+sentinel2      15.5637   45.7985    24    # 2022-09-09 | plume | mars 3330 kg/h | moderate plume; cloud 0%; plume contrast 2.9 | tier 1; MARS Y_1; Yemen
+landsat_89     35.0482   40.6967    29    # 2024-11-18 | no plume | mars | no plume, some signal; cloud 0%; signal 0.8 | tier 1; MARS EMIT_CH4_PlumeComplex-311; Syrian Arab Republic
+
+# ── hard ──
+sentinel2      28.6969    7.5878     3    # 2019-01-31 | plume | mars 6823 kg/h | subtle plume; cloud 0%; plume contrast 1.3 | PI site: Algeria south / Saharan O&G (12 detections); MARS A_22; Algeria
+landsat_45     40.7910   61.3050     9    # 1993-07-04 | plume | he2024 4695 kg/h | Landsat 4/5 plume; cloud 0%; signal 1.5 | PI site: Uzbekistan / Karakalpakstan gas field (127 detections); He et al. 2024 L5 detection; Turkmenistan
+landsat_89      9.6787  -63.4745    23    # 2024-10-17 | plume | mars 66035 kg/h | cloudy plume; cloud 45%; plume contrast 1.1 | tier 1; MARS VEN_whwgthbp0; Venezuela
+landsat_89     31.8427    6.1433    31    # 2024-12-30 | no plume | mars | cloudy no plume; cloud 33%; signal 4.0 | PI site: Hassi Messaoud oil field, Algeria (Varon+ 2021, Naus+ 2023); MARS A_4; Algeria
+landsat_89     30.9945   49.9467    26    # 2024-09-13 | plume | mars 8207 kg/h | subtle plume; cloud 0%; plume contrast 2.0 | tier 1; MARS EMIT_CH4_PlumeComplex-946; Iran (Islamic Republic of)
+landsat_45     36.4700   61.4610    10    # 1987-07-13 | plume | he2024 6883 kg/h | Landsat 4/5 plume; cloud 0%; signal 1.3 | tier 1; MARS Te_M_1; Turkmenistan
+landsat_89     39.5074   53.5898    28    # 2023-10-06 | plume | mars 4263 kg/h | cloudy plume; cloud 21%; plume contrast 3.0 | tier 2; MARS T_0; Turkmenistan
+landsat_89     39.3910   53.8330    56    # 2024-11-18 | no plume | mars | ambiguous; cloud 0%; signal 9.9 | PI site: Barsagelmez oil field, Turkmenistan (He+ PNAS 2024); MARS T_11; Turkmenistan
+landsat_89     31.8637    6.1731    28    # 2024-12-06 | no plume | mars | cloudy no plume; cloud 17%; signal 1.3 | tier 2; MARS A_7; Algeria
+landsat_89     28.2901   19.9205    27    # 2024-10-05 | plume | mars 2952 kg/h | subtle plume; cloud 0%; plume contrast 1.3 | tier 2; MARS Waha_3; Libya
+landsat_45     38.3410   63.0100    24    # 1996-11-03 | plume | he2024 | Landsat 4/5 plume; cloud 0%; signal 2.0 | tier 2; He et al. 2024 L5 detection; Turkmenistan
+landsat_89     39.3587   53.7996     9    # 2024-03-23 | plume | mars 4128 kg/h | cloudy plume; cloud 17%; plume contrast 1.4 | tier 1; MARS T_EMIT_227; Turkmenistan
+landsat_89     45.0662    7.6938    14    # 2024-06-11 | no plume | mars | cloudy no plume; cloud 27%; signal 2.9 | tier 6; MARS Torino - Piazza Vittorio; Italy
+sentinel2      39.3784   53.8370    36    # 2018-12-14 | plume | mars 6807 kg/h | subtle plume; cloud 0%; plume contrast 1.6 | PI site: Barsagelmez oil field, Turkmenistan (He+ PNAS 2024); MARS T_11; Turkmenistan
+landsat_89     40.0476   61.0445    19    # 2023-07-31 | plume | mars 4056 kg/h | subtle plume; cloud 0%; plume contrast 1.4 | tier 1; MARS EMIT_0029; Turkmenistan
+landsat_89     31.0589   26.6742     8    # 2023-03-05 | plume | mars 6454 kg/h | subtle plume; cloud 0%; plume contrast 1.4 | tier 2; MARS Eg_1; Egypt
+sentinel2      30.3518   46.8383    21    # 2022-08-18 | no plume | mars | ambiguous; cloud 0%; signal 7.7 | tier 2; MARS Iq_1; Iraq
