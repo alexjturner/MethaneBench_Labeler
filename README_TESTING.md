@@ -281,8 +281,12 @@ calibration scenes are training and the other 34 a test:
 - Training: after each submit the labeller sees whether the scene has a plume, the
   reference outline (MARS / He et al., dashed yellow, on the Methane view), the outline
   overlap and a short explanation, then presses **Next scene**.
-- Test: no answers shown; a summary at the end (plume / no-plume calls, plumes found,
-  outline overlap), then the main list.
+- Test: no answers shown; at the end a results popup in three steps: the summary (plume /
+  no-plume calls, plumes found, outline overlap), then the test scenes called correctly, then
+  the ones missed. Each scene is shown on the Methane view with the reference outline (dashed
+  yellow), the labeller's outline (white), both answers, the overlap and the explanation; Back
+  steps through them again. Then the main list. (`/api/calibration/review?user_id=...` gives the
+  per-scene answers; images come from `/api/scene/<scene_id>/view/zscore.png`.)
 - Every calibration answer is scored into the `calibration_scores` table (also in
   `/api/export/labels`); `/api/calibration/summary?user_id=...` gives one labeller's results.
 - Without a key file the app behaves as before (no feedback, no scoring).

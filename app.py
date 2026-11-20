@@ -41,7 +41,7 @@ from matplotlib.colors import LinearSegmentedColormap
 _NDVI_CMAP  = LinearSegmentedColormap.from_list('ndvi_tg',  ['#e0e0e0', '#1a7a1a'])  # tan → forest green
 _CLOUD_CMAP = LinearSegmentedColormap.from_list('cloud_wg', ['#1c1c1e', '#e0e0e0'])  # dark → light grey
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -747,6 +747,58 @@ async def calibration_summary(user_id: str = Query(...)):
             "no_plume_correct": sum(x["correct"] for x in nop), "no_plumes": len(nop),
             "mean_iou": round(float(np.mean(ious)), 3) if ious else None, "n_iou": len(ious)}
     return out
+
+
+@app.get("/api/calibration/review")
+async def calibration_review(user_id: str = Query(...), phase: str = Query("test")):
+    """One labeller's answers for each calibration scene of a phase (latest answer per scene), with
+    the reference outlines, explanation and the labeller's own polygons, for the end-of-test review.
+    Images come from /api/scene/{scene_id}/view/{view}.png."""
+    conn = _get_db()
+    rows = [dict(r) for r in conn.execute(
+        """SELECT * FROM calibration_scores WHERE id IN
+           (SELECT MAX(id) FROM calibration_scores WHERE user_id = ? AND phase = ? GROUP BY cal_index)
+           ORDER BY cal_index""", (user_id, phase)).fetchall()]
+    items = []
+    for r in rows:
+        scene = scene_by_id.get(r["scene_id"])
+        e = cal_key.get(scene) if scene else None
+        if e is None:
+            continue
+        lab = conn.execute("SELECT polygons FROM labels WHERE user_id = ? AND scene_id = ? ORDER BY id DESC LIMIT 1",
+                           (user_id, r["scene_id"])).fetchone()
+        info = _cal_info(e)
+        items.append({
+            "scene_id": r["scene_id"], "number": info["phase_index"] + 1, "cls": e["cls"],
+            "instrument": e["instr"], "date": e["date"], "width": e["width"], "height": e["height"],
+            "expected": r["expected"], "answer": r["answer"], "correct": bool(r["correct"]), "iou": r["iou"],
+            "explanation": e["explanation"], "outlines": e["outlines"],
+            "polygons": json.loads(lab["polygons"]) if lab and lab["polygons"] else [],
+        })
+    conn.close()
+    return {"phase": phase, "items": items}
+
+
+_PNG_VIEWS = {"zscore", "ndvi", "cloudmask"}
+
+@app.get("/api/scene/{scene_id}/view/{view}.png", include_in_schema=False)
+async def scene_view_png(scene_id: int, view: str):
+    """One view of one scene as a PNG at the chip's own resolution (the browser scales it up)."""
+    if scene_id not in scene_by_id or view not in _PNG_VIEWS | {"rgb"}:
+        raise HTTPException(404, "Unknown scene or view")
+    instr, clat, clon, acq_idx = scene_by_id[scene_id]
+    if view == "rgb":
+        acq = _site(_dkey(instr, clat, clon))["channels"][acq_idx]
+        img = Image.fromarray(np.stack([_pct_stretch(acq[:, :, k]) for k in (2, 1, 0)], axis=-1))
+    else:
+        try:
+            data, cmap, vmin, vmax = _get_band_data(instr, clat, clon, acq_idx, view)
+        except ValueError as e:
+            raise HTTPException(404, str(e))
+        img = _colormap(data, cmap, vmin, vmax)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return Response(buf.getvalue(), media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @app.get("/api/stats")

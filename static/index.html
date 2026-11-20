@@ -255,6 +255,27 @@ main {
 #cal-modal td { padding: 4px 6px; border-bottom: 1px solid var(--border); }
 #cal-modal td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .badge-rand { background: #1a3a1a; color: var(--success); }
+/* End-of-test review: a grid of scenes inside the (widened) results popup */
+#cal-modal .done-card { max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
+#cal-modal-body { overflow-y: auto; min-height: 0; }
+#cal-modal .done-card.wide { max-width: min(1080px, 100%); width: 100%; }
+.cal-modal-actions { display: flex; gap: 10px; margin-top: 14px; flex-shrink: 0; }
+.cal-modal-actions .btn-primary { flex: 1; }
+.cal-modal-actions .btn-ghost[hidden] { display: none; }
+.review-key { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.review-key .ref  { display: inline-block; width: 18px; border-top: 2px dashed #ffd60a; vertical-align: middle; margin-right: 4px; }
+.review-key .mine { display: inline-block; width: 18px; border-top: 2px solid #fff; vertical-align: middle; margin: 0 4px 0 12px; }
+.review-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.review-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+               font-size: 12px; line-height: 1.45; }
+.review-card.ok   { border-color: var(--success); }
+.review-card.miss { border-color: var(--warning); }
+.review-card canvas { display: block; width: 100%; aspect-ratio: 1 / 1; background: #2a2a2c; image-rendering: pixelated; }
+.review-card .rc-body { padding: 8px 10px 10px; }
+.review-card .rc-head { font-weight: 700; color: var(--text); margin-bottom: 2px; }
+.review-card .rc-meta { color: var(--muted); font-size: 11px; margin-bottom: 4px; }
+.review-card .rc-expl { color: var(--muted); margin-top: 4px; }
+.review-empty { color: var(--muted); font-size: 13px; padding: 20px 0; }
 
 /* Main image + thumb strip */
 .image-area {
@@ -955,7 +976,10 @@ footer .footer-sep { color: var(--border); }
   <div class="done-card">
     <h2 id="cal-modal-title"></h2>
     <div id="cal-modal-body"></div>
-    <button class="btn btn-primary btn-full" id="cal-modal-btn" onclick="closeCalModal()">Continue</button>
+    <div class="cal-modal-actions">
+      <button class="btn btn-ghost" id="cal-modal-back" hidden>← Back</button>
+      <button class="btn btn-primary btn-full" id="cal-modal-btn" onclick="closeCalModal()">Continue</button>
+    </div>
   </div>
 </div>
 
@@ -2081,10 +2105,16 @@ function clearFeedback() {
   document.querySelector('.controls-panel')?.classList.remove('feedback-mode');
 }
 
-function showCalModal(title, html, button, after) {
+function showCalModal(title, html, button, after, opts = {}) {
   document.getElementById('cal-modal-title').textContent = title;
-  document.getElementById('cal-modal-body').innerHTML = html;
+  const body = document.getElementById('cal-modal-body');
+  body.innerHTML = html;
+  body.scrollTop = 0;
   document.getElementById('cal-modal-btn').textContent = button || 'Continue';
+  document.querySelector('#cal-modal .done-card').classList.toggle('wide', !!opts.wide);
+  const back = document.getElementById('cal-modal-back');
+  back.hidden = !opts.back;
+  back.onclick = opts.back || null;
   calModalAfter = after || null;
   document.getElementById('cal-modal').classList.add('visible');
 }
@@ -2116,8 +2146,13 @@ function showPhaseIntro(c) {
 
 async function showCalSummary() {
   let html = '<p>Your results could not be loaded, but your answers are saved.</p>';
+  let review = null;
   try {
-    const r = await (await fetch(`/api/calibration/summary?user_id=${encodeURIComponent(userId)}`)).json();
+    const [r, rv] = await Promise.all([
+      fetch(`/api/calibration/summary?user_id=${encodeURIComponent(userId)}`).then(x => x.json()),
+      fetch(`/api/calibration/review?user_id=${encodeURIComponent(userId)}&phase=test`).then(x => x.json()),
+    ]);
+    review = rv.items;
     const t = r.test, tr = r.training;
     const row = (k, v) => `<tr><td>${k}</td><td>${v}</td></tr>`;
     html = `<p>Thank you, the calibration set is complete. Next come the main scenes, in random order.</p>
@@ -2129,7 +2164,64 @@ async function showCalSummary() {
         ${row('Training: correct calls', `${tr.correct} of ${tr.n}`)}
       </table>`;
   } catch (e) { /* keep the fallback text */ }
-  showCalModal('Calibration complete', html, 'Continue to labelling', () => loadNextScene());
+  const toLabelling = () => loadNextScene();
+  if (!review || !review.length) {
+    showCalModal('Calibration complete', html, 'Continue to labelling', toLabelling);
+    return;
+  }
+  const right = review.filter(x => x.correct), wrong = review.filter(x => !x.correct);
+  // Step 1: stats → step 2: correct test scenes → step 3: incorrect test scenes → labelling
+  const stats = () => showCalModal('Calibration complete', html,
+    `See your answers (${right.length} correct) →`, showRight);
+  const showRight = () => showReviewStep(`Test: correct (${right.length} of ${review.length})`, right,
+    'No correct calls in the test.', `See the ones you missed (${wrong.length}) →`, showWrong, stats);
+  const showWrong = () => showReviewStep(`Test: missed (${wrong.length} of ${review.length})`, wrong,
+    'None: every plume / no-plume call in the test was correct.', 'Continue to labelling', toLabelling, showRight);
+  stats();
+}
+
+function showReviewStep(title, items, emptyMsg, button, after, back) {
+  const pct = v => `${Math.round(v * 100)}%`;
+  const cards = items.map((x, k) => `
+    <div class="review-card ${x.correct ? 'ok' : 'miss'}">
+      <canvas id="rv-${k}" width="${x.width * 3}" height="${x.height * 3}"></canvas>
+      <div class="rc-body">
+        <div class="rc-head">Test ${x.number} · ${x.correct ? '✓' : '✗'} Reference: ${x.expected} · You: ${x.answer}</div>
+        <div class="rc-meta">${formatInstr(x.instrument)} · ${x.date} · ${x.cls}${
+          x.iou !== null && x.iou !== undefined ? ` · overlap ${pct(x.iou)}` : ''}</div>
+        <div class="rc-expl">${x.explanation}</div>
+      </div>
+    </div>`).join('');
+  const html = items.length
+    ? `<div class="review-key">Methane view · <span class="ref"></span>Reference outline<span class="mine"></span>Your outline</div>
+       <div class="review-grid">${cards}</div>`
+    : `<p class="review-empty">${emptyMsg}</p>`;
+  showCalModal(title, html, button, after, {wide: true, back});
+  items.forEach((x, k) => drawReviewCard(document.getElementById(`rv-${k}`), x));
+}
+
+// Methane view of one test scene with the reference outline (dashed yellow) and the labeller's polygons
+function drawReviewCard(cv, x) {
+  const ctx = cv.getContext('2d');
+  const sc = cv.width / x.width;
+  const ring = (pts, styles) => {
+    if (pts.length < 3) return;
+    styles.forEach(([col, w, dash]) => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0] * sc, pts[0][1] * sc);
+      pts.slice(1).forEach(p => ctx.lineTo(p[0] * sc, p[1] * sc));
+      ctx.closePath();
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash); ctx.stroke();
+    });
+  };
+  const img = new Image();
+  img.onload = () => {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    x.polygons.forEach(p => ring(p, [['rgba(0,0,0,0.75)', 4, []], ['#ffffff', 2, []]]));
+    x.outlines.forEach(o => ring(o.ring, [['rgba(0,0,0,0.75)', 4, []], ['#ffd60a', 2, [6, 4]]]));
+  };
+  img.src = `/api/scene/${x.scene_id}/view/zscore.png`;
 }
 
 function showDone(msg) {
