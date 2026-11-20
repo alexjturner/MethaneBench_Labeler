@@ -58,7 +58,7 @@
 - [ ] Commit and open a PR for `gee-imagery` (never push to main)
 - [x] Data processing scripts moved to `data_processing/` (run from the repo root)
 - [ ] (Tabled with the PI, not essential now) Scene-wide shifts in the Methane layer (~25% of scenes off by > 1σ); median centring on hold
-- [ ] Tutorial images on the instructions page are placeholders (good, too large, not a plume, and the new "Ambiguous: no plume" card: `static/tutorial/ambiguous_no_plume.png`)
+- [x] Tutorial images on the instructions page (good, too large, not a plume, ambiguous: no plume) in `static/tutorial/`
 - [x] Gap beside the thumbnails: the toolbar above the image no longer sets the panel width (it wraps instead)
 - [x] Memory use with many large files: lazy loading (per-site LRU cache `SITE_CACHE_MB`, startup index cached in `INDEX_CACHE`); scene ids, lists and rendered images identical to the eager loader; peak memory 17.8 GB -> 0.75 GB
 - [x] Training / test mode: first 15 calibration scenes give feedback (answer, reference outline, overlap, explanation), the other 34 are a scored test with a summary at the end (`build_calibration_key.py`, `app.py`, `static/index.html`); tested through the API and in headless Chromium
