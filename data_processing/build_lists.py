@@ -6,8 +6,14 @@ Build the lists the labeler serves, from imagery already pulled:
                             hard: a mix of the PI's sites and tiers 1 / 2 / 6, partly cloudy scenes
                             and an "ambiguous" scene (no plume, but the Methane layer lights up)
     lists/labelling.txt     the main list: labelled scenes at known emitter sites, shuffled, with no
-                            country above --max-country-frac of the list
+                            country above --max-country-frac of the list; plus scenes at the PI's
+                            sites that have no dated reference label (the PI's "TBD" sites and basin
+                            points with no cited emitter), up to --per-site per site and sensor,
+                            outside the country cap. These are never in the calibration list
     lists/hold.txt          unlabelled clear scenes at known emitter sites (not served)
+    lists/pool.csv          every scene the lists could use (labelled scenes at known emitter sites, scenes
+                            at the PI's unlabelled sites), with the list each went to ("" = not used);
+                            for eda_coverage.py
     lists/*.csv             one row per scene with its features, for review
     <deploy>/<sensor>/      symlinks to every file the lists use (IMAGERY_PATH for the app)
 
@@ -18,6 +24,10 @@ Scenes and answers
     is used per sensor and location (files within 1 km are the same location): the one with
     most labelled acquisitions. Scenes the app would skip (> 50 % cloud or invalid pixels) are
     not used.
+
+Carbon Mapper plumes (MethaneS2CM, cm_overpasses.py) are soft references ("carbonmapper" in sources):
+Carbon Mapper saw a plume that day, but it may be too small or too far in time from the overpass to
+show. Scenes whose only reference is Carbon Mapper are never used for calibration.
 
 Known emitter site: the chip has at least one labelled plume (any sensor, any date).
     Tier 1: plume on >= 30 % of labelled dates (and >= 3), tier 2: other emitter sites,
@@ -46,6 +56,8 @@ Calibration difficulty (scene features from the app's own Methane z-score layer)
 
 Usage:
     pixi run python data_processing/build_lists.py --deploy $DATA/deploy
+    # keep the calibration list as it is (e.g. after new reference labels):
+    pixi run python data_processing/build_lists.py --deploy $DATA/deploy --keep-calibration lists/calibration.csv
 """
 
 import argparse, csv, json, math, random, re, sys
@@ -64,7 +76,7 @@ sys.path.insert(0, str(REPO))
 
 DATA = Path("/home/disk/hermes00/hikarim/MethaneBench/data/existing_studies")
 PULLS = ["calibration_v2/imagery", "mars_s2l/imagery_full", "controlled_releases/imagery", "varon2021/imagery",
-         "he2024/imagery", "he2024/labels_imagery", "irakulis-loitxate2022/imagery"]
+         "he2024/imagery", "he2024/labels_imagery", "irakulis-loitxate2022/imagery", "methanes2cm/imagery"]
 HALF_KM, CENTER_KM = 2.0, 1.0
 
 
@@ -105,7 +117,7 @@ def file_features(job):
     cloud = app._cloud_fraction(cm) if cm is not None else np.zeros(len(days))
     invalid = app._invalid_fraction(ch)
     key = app._dkey(instr, clat, clon)
-    app.loaded_data[key] = dict(channels=ch, years=y, months=m, days=d, clat=clat, clon=clon, resolution=res,
+    app._site_cache[key] = dict(channels=ch, years=y, months=m, days=d, clat=clat, clon=clon, resolution=res,
                                 instrument=instr, cloud_mask=cm)
     H, W = ch.shape[1:3]
     pix = np.stack(np.mgrid[:H, :W][::-1], -1).reshape(-1, 2) + 0.5        # (col, row) pixel centres
@@ -143,7 +155,7 @@ def file_features(job):
                     if rstd > 0:
                         f["visible"] = (float(z[mask].mean()) - med) / rstd
         feats[i] = f
-    del app.loaded_data[key]
+    app._site_cache.pop(key, None)
     return dict(path=str(path), days=days, cloud=[float(c) for c in cloud],
                 invalid=[float(c) for c in invalid], feats=feats, clat=clat, clon=clon)
 
@@ -156,7 +168,7 @@ def main():
     ap.add_argument("--deploy", type=Path, required=True, help="folder of symlinks to write (IMAGERY_PATH)")
     ap.add_argument("--out", type=Path, default=REPO / "lists")
     ap.add_argument("--n-cal", default=50, type=int)
-    ap.add_argument("--per-site", default=8, type=int, help="max scenes per site and sensor in the main list")
+    ap.add_argument("--per-site", default=12, type=int, help="max scenes per site and sensor in the main list")
     ap.add_argument("--max-country-frac", default=0.15, type=float)
     ap.add_argument("--hold-per-site", default=4, type=int)
     ap.add_argument("--workers", default=4, type=int)
@@ -166,12 +178,14 @@ def main():
                     help="plumes below this contrast are not used in calibration (default 1)")
     ap.add_argument("--max-offset", default=0.5, type=float,
                     help="calibration: skip scenes whose Methane layer is shifted by more than this (median z)")
+    ap.add_argument("--keep-calibration", type=Path,
+                    help="calibration.csv of an earlier run: keep exactly these scenes (order, class, level)")
     ap.add_argument("--seed", default=0, type=int)
     args = ap.parse_args()
     rng = random.Random(args.seed)
 
     import build_calibration_v2 as b2
-    from he_labels_targets import country as he_country
+    from geo import country as geo_country
     D = args.data
     refs = (b2.load_mars(D / "mars_s2l/meta/validated_images_all.csv")
             + b2.load_he_l5(D / "he2024/meta/L5_detections.csv")
@@ -180,7 +194,10 @@ def main():
                                   "Turkmenistan", "Oil and Gas")
             + b2.load_target_file(D / "varon2021/targets/varon_targets.txt", "varon2021", sector="Oil and Gas")
             + b2.load_target_file(D / "controlled_releases/targets/release_targets.txt", "releases",
-                                  "United States of America", "Controlled Releases"))
+                                  "United States of America", "Controlled Releases")
+            # Carbon Mapper plumes with a same-day overpass (cm_overpasses.py): soft references
+            + (b2.load_target_file(D / "methanes2cm/targets/methanes2cm_targets.txt", "carbonmapper")
+               if (D / "methanes2cm/targets/methanes2cm_targets.txt").exists() else []))
     idx = b2.RefIndex(refs)
     mars_locs = {}
     for r in refs:
@@ -188,11 +205,41 @@ def main():
             mars_locs[r["loc"]] = r
     pi_sites = b2.load_pi(REPO / "calibration_scenes.txt")
 
+    # emission sector of a site: MARS / study sectors, else the Carbon Mapper catalogue's (IPCC) sector
+    cm_sec = []
+    if (D / "methanes2cm/targets/overpasses.csv").exists():
+        with open(D / "methanes2cm/targets/overpasses.csv") as fh:
+            cm_sec = [(float(r["lat"]), float(r["lon"]), r["sector"]) for r in csv.DictReader(fh)]
+
+    def norm_sector(v):
+        # "Other": Carbon Mapper's Other, Livestock (4B) and Energy Industries (1A1) sectors
+        v = (v or "").lower()
+        return ("Oil and Gas" if "oil" in v else "Coal" if "coal" in v else "Waste" if "waste" in v else
+                "Controlled release" if "release" in v else
+                "Other" if any(k in v for k in ("other", "livestock", "energy industries")) else "")
+
+    def sector_of(lat, lon, near, pi):
+        for r in near:
+            if norm_sector(r["sector"]):
+                return norm_sector(r["sector"])
+        hits = sorted((km(lat, lon, a, b), norm_sector(c)) for a, b, c in cm_sec if abs(a - lat) < 0.05)
+        cm = next((c for d, c in hits if d < 2 and c), "")
+        if cm:
+            return cm
+        if pi:      # the PI's site names: coal basins, one landfill, the rest oil and gas fields / basins
+            return "Coal" if "coal" in pi.lower() else "Waste" if "landfill" in pi.lower() else "Oil and Gas"
+        return "unknown"
+
+    # country: MARS's own country at a MARS location (within 2 km; the analysts' attribution, which
+    # the 1:50m borders can't overrule near a border), else the Natural Earth border the site is in
+    # (offshore: the nearest coast)
+    ne_name = {"Syrian Arab Republic": "Syria", "Iran (Islamic Republic of)": "Iran", "Russian Federation": "Russia"}
+
     def country_of(lat, lon):
         best = min(mars_locs.values(), key=lambda r: km(lat, lon, r["lat"], r["lon"]))
-        if km(lat, lon, best["lat"], best["lon"]) < 30:
-            return best["country"]
-        return he_country(lat, lon)
+        if km(lat, lon, best["lat"], best["lon"]) < 2 and best["country"] not in ("", "Offshore", "unknown"):
+            return ne_name.get(best["country"], best["country"])
+        return geo_country(lat, lon)
 
     # files of all pulls, one per sensor and location
     files = []
@@ -206,8 +253,13 @@ def main():
     for f in files:
         f["labs"] = idx.chip_labels(f["lat"], f["lon"], HALF_KM, CENTER_KM)
         f["n_lab"] = sum((f["instr"], d) in f["labs"] for d in f["days"])
+    # with --keep-calibration the kept scenes' own files win their location (so the kept scenes exist)
+    kept_paths = set()
+    if args.keep_calibration:
+        with open(args.keep_calibration) as fh:
+            kept_paths = {r["path"] for r in csv.DictReader(fh)}
     chosen = []
-    for f in sorted(files, key=lambda f: -f["n_lab"]):
+    for f in sorted(files, key=lambda f: (str(f["path"]) not in kept_paths, -f["n_lab"])):
         if not any(c["instr"] == f["instr"] and km(c["lat"], c["lon"], f["lat"], f["lon"]) < 1 for c in chosen):
             chosen.append(f)
     print(f"{len(files)} files in {len(PULLS)} pulls -> {len(chosen)} sensor-locations")
@@ -220,12 +272,13 @@ def main():
             sites.append(s := dict(lat=f["lat"], lon=f["lon"], files=[]))
         s["files"].append(f)
     for k, s in enumerate(sites):
+        s["pi"] = next((p["header"] for p in pi_sites if km(p["lat"], p["lon"], s["lat"], s["lon"]) < 2), "")
         labs = idx.chip_labels(s["lat"], s["lon"], HALF_KM, CENTER_KM)
         n_p, n = sum(v["plume"] for v in labs.values()), len(labs)
         near = [r for r in idx.near(s["lat"], s["lon"], HALF_KM)]
         s.update(id=k, n_plume=n_p, n_lab=n, known=n_p > 0, country=country_of(s["lat"], s["lon"]),
-                 pi=next((p["header"] for p in pi_sites if km(p["lat"], p["lon"], s["lat"], s["lon"]) < 2), ""),
                  name=next((r["note"] for r in near if r["source"] == "mars"), near[0]["note"] if near else ""),
+                 sector=sector_of(s["lat"], s["lon"], near, s["pi"]),
                  tier=1 if n_p >= 3 and n_p / max(n, 1) >= 0.3 else 2 if n_p else 6)
         for f in s["files"]:
             f["site"] = s
@@ -271,7 +324,7 @@ def main():
                 continue
             lab = f["labs"].get((f["instr"], d))
             scenes.append(dict(instr=f["instr"], lat=f["lat"], lon=f["lon"], acq=i, date=d, path=f["path"],
-                               site=s["id"], country=s["country"], tier=s["tier"], pi=s["pi"], known=s["known"],
+                               site=s["id"], country=s["country"], sector=s["sector"], tier=s["tier"], pi=s["pi"], known=s["known"],
                                name=s["name"], expected=("plume" if lab["plume"] else "no plume") if lab else "",
                                flux=lab["flux"] if lab else None, sources=lab["sources"] if lab else [],
                                cloud=f["cloud"][i], invalid=f["invalid"][i], **f["feats"].get(i, dict(offset=float("nan"), signal=float("nan"),
@@ -283,8 +336,9 @@ def main():
 
     # ── calibration ───────────────────────────────────────────────────────────
     # usable for calibration: no scene-wide shift in the Methane layer, little water, features known
+    # (scenes whose only reference is a Carbon Mapper plume are soft references: never calibration)
     elig = [x for x in lab_sc if np.isfinite(x["offset"]) and abs(x["offset"]) <= args.max_offset
-            and x["water"] <= 0.05 and x["invalid"] <= 0.02]
+            and x["water"] <= 0.05 and x["invalid"] <= 0.02 and set(x["sources"]) != {"carbonmapper"}]
     vis = [x["visible"] for x in elig if x["expected"] == "plume" and np.isfinite(x["visible"]) and x["cloud"] < 0.1]
     v_lo, v_hi = np.percentile(vis, [33, 67])
     print(f"MARS plumes with an outline: {len(vis)}; visibility >= {args.vis_moderate}: "
@@ -382,6 +436,20 @@ def main():
     hard[len(hard) // 2:len(hard) // 2] = ambiguous[:1]       # one ambiguous mid-way through the hard block
     hard += ambiguous[1:]
     cal = (blocks[0] + blocks[1] + hard)[:args.n_cal]
+    if args.keep_calibration:       # keep an earlier calibration list as it is
+        by_key = {(str(x["path"]), x["acq"]): x for x in scenes}
+        cal = []
+        with open(args.keep_calibration) as fh:
+            for r in csv.DictReader(fh):
+                x = by_key.get((r["path"], int(r["acq"])))
+                if x is None:
+                    raise SystemExit(f"--keep-calibration: scene not found: {r['path']} acq {r['acq']}")
+                if x["expected"] != r["expected"]:
+                    print(f"  [warn] kept calibration scene's reference answer changed: {r['instr']} {r['date']} "
+                          f"{r['expected']!r} -> {x['expected']!r}")
+                x["class"], x["level"] = r["class"], r["level"]
+                cal.append(x)
+        print(f"calibration kept from {args.keep_calibration}: {len(cal)} scenes")
     cal_keys = {(x["instr"], x["site"], x["date"]) for x in cal}
 
     # ── main list ─────────────────────────────────────────────────────────────
@@ -418,6 +486,19 @@ def main():
                     if g and len(v) < cap:
                         v.append(g.pop())
         main_list += v
+    # PI sites with no dated reference label (the PI's TBD sites, basin points with no cited emitter):
+    # their scenes are labelled too, outside the country cap, never in calibration
+    pi_unl = defaultdict(list)
+    labelled_pi_sites = {x["site"] for x in lab_sc if x["pi"]}
+    for x in scenes:
+        if x["pi"] and x["site"] not in labelled_pi_sites and (x["instr"], x["site"], x["date"]) not in cal_keys:
+            pi_unl[(x["site"], x["instr"])].append(x)
+    pi_extra = []
+    for v in pi_unl.values():
+        pi_extra += b2.spread(sorted(v, key=lambda x: x["date"]), args.per_site)
+    print(f"PI sites with no dated labels: {len({k[0] for k in pi_unl})} sites, {len(pi_extra)} scenes added "
+          f"to the main list")
+    main_list += pi_extra
     rng.shuffle(main_list)
 
     # ── HOLD ──────────────────────────────────────────────────────────────────
@@ -465,7 +546,8 @@ def main():
         cl.append(line(x, f" | {x['class']}; cloud {x['cloud']:.0%}; {vis} | {site}"))
     (args.out / "calibration.txt").write_text("\n".join(cl) + "\n")
     ml = ["# Main labelling list (data_processing/build_lists.py): labelled scenes at known emitter sites,",
-          f"# shuffled; {len(main_list)} scenes, no country above {args.max_country_frac:.0%}."] + head + [""]
+          f"# shuffled; {len(main_list)} scenes, no country above {args.max_country_frac:.0%}; plus "
+          f"{len(pi_extra)} scenes at the PI's sites with no dated reference label (outside the cap)."] + head + [""]
     ml += [line(x, f" | {x['country']}") for x in main_list]
     (args.out / "labelling.txt").write_text("\n".join(ml) + "\n")
     hl = ["# HOLD (data_processing/build_lists.py): unlabelled clear scenes at known emitter sites; not served."] + head + [""]
@@ -473,13 +555,22 @@ def main():
     (args.out / "hold.txt").write_text("\n".join(hl) + "\n")
     fields = ["instr", "lat", "lon", "acq", "date", "expected", "flux", "sources", "cloud", "offset", "signal",
               "visible", "centre_m", "inchip", "water", "site", "tier",
-              "pi", "country", "name", "class", "level", "path"]
+              "pi", "country", "sector", "name", "class", "level", "path"]
     for name, rows in (("calibration", cal), ("labelling", main_list), ("hold", hold)):
         with open(args.out / f"{name}.csv", "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
             w.writeheader()
             for x in rows:
                 w.writerow(dict(x, sources=";".join(x["sources"]), path=str(x["path"])))
+    # the pool the main list and calibration draw from, with where each scene went
+    where = {id(x): n for n, rows in (("calibration", cal), ("labelling", main_list)) for x in rows}
+    pool_all = [x for x in lab_sc if x["known"]] + [x for v in pi_unl.values() for x in v]
+    pool_all += [x for x in cal if not x["known"]]
+    with open(args.out / "pool.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fields + ["list"], extrasaction="ignore")
+        w.writeheader()
+        for x in {id(x): x for x in pool_all}.values():
+            w.writerow(dict(x, sources=";".join(x["sources"]), path=str(x["path"]), list=where.get(id(x), "")))
 
     print(f"\ncalibration: {len(cal)} scenes; " + ", ".join(f"{k} {v}" for k, v in Counter(x["class"] for x in cal).items()))
     print("  groups:", dict(Counter("PI" if x["pi"] else f"T{x['tier']}" for x in cal)),

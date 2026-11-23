@@ -124,10 +124,10 @@ def main():
             y, m, d = (ds[v][:].astype(int) for v in ("year", "month", "day"))
             clat, clon, res = float(ds["clat"][0]), float(ds["clon"][0]), float(ds["resolution"][0])
         key = app._dkey(r["instr"], clat, clon)
-        app.loaded_data[key] = dict(channels=ch, years=y, months=m, days=d, clat=clat, clon=clon, resolution=res,
+        app._site_cache[key] = dict(channels=ch, years=y, months=m, days=d, clat=clat, clon=clon, resolution=res,
                                     instrument=r["instr"], cloud_mask=cm)
         views, _ = app.render_all_views(r["instr"], clat, clon, int(r["acq"]))
-        del app.loaded_data[key]
+        app._site_cache.pop(key, None)
         tile = Image.new("RGB", (2 * T, T + 34), "white")
         tile.paste(views["rgb"].resize((T, T)), (0, 34))
         tile.paste(views["zscore"].convert("RGB").resize((T, T)), (T, 34))

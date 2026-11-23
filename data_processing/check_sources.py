@@ -232,6 +232,12 @@ def main():
                 m = re.search(r"(\d{4}-\d\d-\d\d) \| .*?\b(no plume|plume)\b", l)
                 if m:
                     raw.append((p[0], m[1], float(p[1]), float(p[2]), m[2] == "plume"))
+    # Carbon Mapper plumes (catalogue position and day) with a same-day overpass (cm_overpasses.py)
+    ov = D / "methanes2cm/targets/overpasses.csv"
+    if ov.exists():
+        for r in csv.DictReader(open(ov)):
+            if float(r["tile_cloud"]) <= 50:
+                raw.append((r["instr"], r["day"], float(r["lat"]), float(r["lon"]), True))
     by = defaultdict(list)
     for x in raw:
         by[(x[0], x[1])].append(x)

@@ -152,6 +152,7 @@ comment; `gee_fetch.py` turns it into a pull folder.
 | He et al. 2024 Landsat 5 detections (plumes only, with flux) | `he_targets.py` on `he2024/meta/L5_detections.csv` | `he2024/imagery` |
 | He et al. 2024 hand-labelled training scenes (S2/L8, plume + no plume, no flux) | `he_labels_targets.py` on the file list of `augmented_labelled_data.tar.gz` | `he2024/labels_imagery` |
 | Irakulis-Loitxate et al. 2022 (Table S2 positions, dates digitized from Fig. S7, no flux) | `irakulis_targets.py` on the SI PDF | `irakulis-loitxate2022/imagery` |
+| Carbon Mapper plumes >= 1 t/h from MethaneS2CM (Liu et al. 2025; dates from the Carbon Mapper public catalogue) with a same-day Sentinel-2 / Landsat 8-9 image; soft references, main list only | `cm_overpasses.py` (Earth Engine metadata only) | `methanes2cm/imagery` |
 
 Not used: Ehret et al. 2022 (the SI XLSX has only flux and country, no
 positions or dates). The Dryad and ACS files need a browser download.
@@ -163,7 +164,11 @@ pixi run python data_processing/mars_targets.py $CSV --k-plume 6 --k-clear 6 --o
 pixi run python data_processing/gee_fetch.py --calibration $DATA/mars_s2l/targets_full/mars_targets.txt \
     --all --out $DATA/mars_s2l/imagery_full
 
-pixi run python data_processing/release_targets.py $CSV --out $DATA/controlled_releases/targets
+# metered release rates: Ehrenberg 2021 (Sherwin et al. 2023) and Casa Grande 2022 (Sherwin et al. 2024,
+# zenodo.org/doi/10.5281/zenodo.10149991, CC BY 4.0, in $DATA/sherwin2024)
+pixi run python data_processing/release_targets.py $CSV --out $DATA/controlled_releases/targets \
+    --sherwin $DATA/sherwin2023/Controlled_Release_2021/matchedDF_Satellites_230118c.csv \
+    --sherwin2022 $DATA/sherwin2024/Satellite_overpasses_with_release_rates_20230404.csv
 pixi run python data_processing/gee_fetch.py --calibration $DATA/controlled_releases/targets/release_targets.txt \
     --all --out $DATA/controlled_releases/imagery
 
@@ -183,6 +188,13 @@ pixi run python data_processing/irakulis_targets.py $DATA/irakulis-loitxate2022/
     --out $DATA/irakulis-loitxate2022/targets --mars $CSV      # also writes irakulis_check.txt
 pixi run python data_processing/gee_fetch.py --calibration $DATA/irakulis-loitxate2022/targets/irakulis_targets.txt \
     --all --out $DATA/irakulis-loitxate2022/imagery
+
+# MethaneS2CM metadata (HF H1deaki/MethaneS2CM split CSVs, no images) in $DATA/methanes2cm/meta, matched to the
+# Carbon Mapper public catalogue (api.carbonmapper.org/api/v1/catalog/plume-csv, in $DATA/carbonmapper_catalog)
+# for dates -> plumes_with_dates.csv; then same-day overpasses and targets:
+pixi run python data_processing/cm_overpasses.py           # writes $DATA/methanes2cm/targets/
+pixi run python data_processing/gee_fetch.py --calibration $DATA/methanes2cm/targets/methanes2cm_targets.txt \
+    --all --out $DATA/methanes2cm/imagery
 ```
 
 All emitter locations from these sources and the papers cited in the PI's list are
@@ -246,7 +258,7 @@ a folder of symlinks to just the files they use:
 | File | What |
 |---|---|
 | `lists/calibration.txt` | 49 scenes shown first, easy to hard (obvious plumes and clean no-plume scenes, then moderate, then subtle / Landsat 4/5 / partly cloudy, with two "ambiguous" no-plume scenes where the Methane layer lights up); one per site |
-| `lists/labelling.txt` | main list: labelled scenes at known emitter sites, shuffled, no country above 15 % |
+| `lists/labelling.txt` | main list: labelled scenes at known emitter sites, shuffled, no country above 15 %; plus scenes at the PI's sites with no dated reference label (TBD sites, basin points with no cited emitter; up to 12 per site and sensor, outside the cap; never in calibration) |
 | `lists/hold.txt` | unlabelled clear scenes at known emitter sites; not served |
 | `lists/*.csv` | per-scene features (cloud, Methane-layer offset, signal, plume contrast inside the MARS outline) |
 
@@ -257,8 +269,11 @@ chip centre). `compare_layers.py` shows this contrast agrees with MARS's own enh
 and He et al. masks (magenta) on the Methane view.
 
 ```tcsh
-pixi run python data_processing/build_lists.py --deploy /home/disk/hermes00/hikarim/MethaneBench/data/deploy
+pixi run python data_processing/build_lists.py --deploy /home/disk/hermes00/hikarim/MethaneBench/data/deploy \
+    --keep-calibration lists/calibration.csv      # keeps the calibration list fixed; drop it to re-select
 pixi run python data_processing/check_sources.py           # re-checks every answer against the raw labels
+pixi run python data_processing/eda_coverage.py            # figure: served vs available scenes (lists/pool.csv)
+# build_lists.py needs the Natural Earth country borders once: see data_processing/geo.py for the download
 pixi run python data_processing/review_sheet.py lists/calibration.csv   # contact sheets, plots/review_sheet/
 
 pixi run preview-deploy      # deploy folder + lists/calibration.txt + lists/labelling.txt, port 8001

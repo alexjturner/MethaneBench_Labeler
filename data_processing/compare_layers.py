@@ -66,7 +66,7 @@ def our_side(job):
         y, m, d = (ds[k][:].astype(int) for k in ("year", "month", "day"))
         clat, clon, res = float(ds["clat"][0]), float(ds["clon"][0]), float(ds["resolution"][0])
     key = app._dkey("landsat_89", clat, clon)
-    app.loaded_data[key] = dict(channels=ch, years=y, months=m, days=d, clat=clat, clon=clon, resolution=res,
+    app._site_cache[key] = dict(channels=ch, years=y, months=m, days=d, clat=clat, clon=clon, resolution=res,
                                 instrument="landsat_89", cloud_mask=cm)
     cloud = app._cloud_fraction(cm) if cm is not None else np.zeros(len(y))
     H, W = ch.shape[1:3]
@@ -81,7 +81,7 @@ def our_side(job):
             mask |= MPath(np.c_[col, row]).contains_points(pix)
         out.append(dict(r, our_contrast=contrast(z, mask.reshape(H, W)), our_offset=float(np.nanmedian(z)),
                         cloud=float(cloud[r["acq"]]), mask_px_ours=int(mask.sum()), file=job["path"]))
-    del app.loaded_data[key]
+    app._site_cache.pop(key, None)
     return out
 
 

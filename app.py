@@ -88,6 +88,7 @@ scene_by_id: dict = {}    # int scene_id → (instr, clat, clon, acq_idx)
 scene_to_id: dict = {}    # (instr, clat, clon, acq_idx) → int scene_id
 site_meta:   dict = {}    # "instr|clat|clon" → {path, years, months, days, shape, clat, clon, ...}
 _site_cache = OrderedDict()   # "instr|clat|clon" → site_meta entry + channels / cloud_mask (LRU)
+                              # (data_processing scripts put their own arrays here and pop them after)
 _site_cache_bytes = 0
 cal_key:     dict = {}    # calibration scene tuple → answer-key entry (training / test mode)
 cal_key_meta: dict = {}   # {"n_train": int, "n_total": int}
