@@ -23,6 +23,8 @@ __pycache__/
 
 # Log
 app.log
+collab_test.log
+tunnel.log
 
 # Upload script
 upload_git_data.csh
@@ -46,3 +48,10 @@ mars_targets/
 # Scene index cache written by app.py at startup
 imagery_index_cache.json
 *.tmp
+.collab_password
+collab_test*.log
+collab_test.pid
+collab_test_url.txt
+
+# Personal notes, kept out of the repo
+TODO.md
