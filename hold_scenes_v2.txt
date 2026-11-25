@@ -1,0 +1,182 @@
+# HOLD: unlabelled scenes at known-emission sites (not served); build_calibration_v2.py
+# acq_idx refers to /home/disk/hermes00/hikarim/MethaneBench/data/existing_studies/calibration_v2/imagery/normalized
+# instrument  clat  clon  acq_idx  # date | site
+
+sentinel2      38.4940   54.1980     3    # 2015-09-18 | CH4Net T17/Korpeje compressor (10%, Turkmenistan)
+sentinel2      38.4940   54.1980    96    # 2024-11-24 | CH4Net T17/Korpeje compressor (10%, Turkmenistan)
+landsat_89     38.4940   54.1980     3    # 2013-06-05 | CH4Net T17/Korpeje compressor (10%, Turkmenistan)
+landsat_89     38.4940   54.1980    41    # 2024-12-04 | CH4Net T17/Korpeje compressor (10%, Turkmenistan)
+landsat_45     38.4940   54.1980     0    # 1986-02-19 | CH4Net T17/Korpeje compressor (10%, Turkmenistan)
+landsat_45     38.4940   54.1980     4    # 1986-08-14 | CH4Net T17/Korpeje compressor (10%, Turkmenistan)
+sentinel2      39.3910   53.8330     3    # 2018-02-02 | Barsagelmez oil field, Turkmenistan (He+ PNAS 2024)
+sentinel2      39.3910   53.8330   119    # 2024-12-04 | Barsagelmez oil field, Turkmenistan (He+ PNAS 2024)
+landsat_89     39.3910   53.8330     0    # 2015-01-09 | Barsagelmez oil field, Turkmenistan (He+ PNAS 2024)
+landsat_89     39.3910   53.8330    57    # 2024-12-03 | Barsagelmez oil field, Turkmenistan (He+ PNAS 2024)
+landsat_45     39.3910   53.8330     0    # 1987-01-05 | Barsagelmez oil field, Turkmenistan (He+ PNAS 2024)
+landsat_45     39.3910   53.8330    27    # 1987-11-28 | Barsagelmez oil field, Turkmenistan (He+ PNAS 2024)
+sentinel2      31.6590    5.9050     2    # 2018-01-27 | Hassi Messaoud M08 well-pad, Algeria (Varon+ AMT 2021)
+sentinel2      31.6590    5.9050    90    # 2024-12-18 | Hassi Messaoud M08 well-pad, Algeria (Varon+ AMT 2021)
+landsat_89     31.6590    5.9050     0    # 2013-03-19 | Hassi Messaoud M08 well-pad, Algeria (Varon+ AMT 2021)
+landsat_89     31.6590    5.9050    17    # 2013-12-16 | Hassi Messaoud M08 well-pad, Algeria (Varon+ AMT 2021)
+landsat_45     31.6590    5.9050     1    # 1984-05-06 | Hassi Messaoud M08 well-pad, Algeria (Varon+ AMT 2021)
+landsat_45     31.6590    5.9050     7    # 1984-10-29 | Hassi Messaoud M08 well-pad, Algeria (Varon+ AMT 2021)
+sentinel2      31.8260    6.1500     1    # 2015-07-24 | Hassi Messaoud oil field, Algeria (Varon+ 2021, Naus+ 2023)
+sentinel2      31.8260    6.1500    81    # 2026-11-08 | Hassi Messaoud oil field, Algeria (Varon+ 2021, Naus+ 2023)
+landsat_89     31.8260    6.1500     0    # 2013-03-19 | Hassi Messaoud oil field, Algeria (Varon+ 2021, Naus+ 2023)
+landsat_89     31.8260    6.1500    17    # 2013-12-16 | Hassi Messaoud oil field, Algeria (Varon+ 2021, Naus+ 2023)
+landsat_45     31.8260    6.1500     1    # 1984-05-06 | Hassi Messaoud oil field, Algeria (Varon+ 2021, Naus+ 2023)
+landsat_45     31.8260    6.1500     7    # 1984-10-29 | Hassi Messaoud oil field, Algeria (Varon+ 2021, Naus+ 2023)
+sentinel2      31.7310 -102.0420     0    # 2018-01-01 | Permian Basin Midland compressor, TX (Ehret+ EST 2022)
+sentinel2      31.7310 -102.0420    92    # 2024-12-30 | Permian Basin Midland compressor, TX (Ehret+ EST 2022)
+landsat_89     31.7310 -102.0420     0    # 2013-03-20 | Permian Basin Midland compressor, TX (Ehret+ EST 2022)
+landsat_89     31.7310 -102.0420    17    # 2013-12-26 | Permian Basin Midland compressor, TX (Ehret+ EST 2022)
+landsat_45     31.7310 -102.0420     1    # 1984-06-01 | Permian Basin Midland compressor, TX (Ehret+ EST 2022)
+landsat_45     31.7310 -102.0420     3    # 1984-11-08 | Permian Basin Midland compressor, TX (Ehret+ EST 2022)
+sentinel2      39.3550   53.8750     3    # 2018-02-02 | CH4Net T11 (8% positive — difficult background)
+sentinel2      39.3550   53.8750    58    # 2024-12-04 | CH4Net T11 (8% positive — difficult background)
+landsat_89     39.3550   53.8750     0    # 2015-01-09 | CH4Net T11 (8% positive — difficult background)
+landsat_89     39.3550   53.8750    29    # 2015-12-27 | CH4Net T11 (8% positive — difficult background)
+sentinel2      37.9290   53.9160     3    # 2018-02-19 | CH4Net T21 (1% positive — negative example)
+sentinel2      37.9290   53.9160    58    # 2024-12-04 | CH4Net T21 (1% positive — negative example)
+landsat_89     37.9290   53.9160     0    # 2013-03-27 | CH4Net T21 (1% positive — negative example)
+landsat_89     37.9290   53.9160    15    # 2013-12-30 | CH4Net T21 (1% positive — negative example)
+sentinel2      39.4740   53.7430     0    # 2019-01-03 | CH4Net T4 (1% positive — negative example)
+sentinel2      39.4740   53.7430    59    # 2024-12-04 | CH4Net T4 (1% positive — negative example)
+landsat_89     39.4740   53.7430     0    # 2013-03-27 | CH4Net T4 (1% positive — negative example)
+landsat_89     39.4740   53.7430    28    # 2013-12-30 | CH4Net T4 (1% positive — negative example)
+sentinel2      39.5220   53.7730     5    # 2018-03-14 | CH4Net T2 (0% positive — negative example)
+sentinel2      39.5220   53.7730    57    # 2024-12-04 | CH4Net T2 (0% positive — negative example)
+landsat_89     39.5220   53.7730     0    # 2013-03-27 | CH4Net T2 (0% positive — negative example)
+landsat_89     39.5220   53.7730    28    # 2013-12-30 | CH4Net T2 (0% positive — negative example)
+sentinel2      39.4500   53.6810     1    # 2020-01-15 | CH4Net T8 (0% positive — negative example)
+sentinel2      39.4500   53.6810    58    # 2024-12-04 | CH4Net T8 (0% positive — negative example)
+landsat_89     39.4500   53.6810     0    # 2013-03-27 | CH4Net T8 (0% positive — negative example)
+landsat_89     39.4500   53.6810    28    # 2013-12-30 | CH4Net T8 (0% positive — negative example)
+sentinel2      38.5800   54.2090     0    # 2019-01-05 | CH4Net T13 (0% positive — negative example)
+sentinel2      38.5800   54.2090    56    # 2024-11-24 | CH4Net T13 (0% positive — negative example)
+landsat_89     38.5800   54.2090     3    # 2013-06-05 | CH4Net T13 (0% positive — negative example)
+landsat_89     38.5800   54.2090    13    # 2013-12-30 | CH4Net T13 (0% positive — negative example)
+sentinel2      37.7170   53.9270     0    # 2017-01-10 | CH4Net T23 (0% positive — southernmost CH4Net)
+sentinel2      37.7170   53.9270    56    # 2024-11-24 | CH4Net T23 (0% positive — southernmost CH4Net)
+landsat_89     37.7170   53.9270     3    # 2013-06-05 | CH4Net T23 (0% positive — southernmost CH4Net)
+landsat_89     37.7170   53.9270    15    # 2013-12-30 | CH4Net T23 (0% positive — southernmost CH4Net)
+sentinel2      40.8000   61.2900     1    # 2023-01-15 | Uzbekistan / Karakalpakstan gas field (127 detections)
+sentinel2      40.8000   61.2900    30    # 2023-12-31 | Uzbekistan / Karakalpakstan gas field (127 detections)
+landsat_89     40.8000   61.2900     0    # 2023-01-04 | Uzbekistan / Karakalpakstan gas field (127 detections)
+landsat_89     40.8000   61.2900    30    # 2023-12-30 | Uzbekistan / Karakalpakstan gas field (127 detections)
+landsat_45     40.8000   61.2900     0    # 1994-01-12 | Uzbekistan / Karakalpakstan gas field (127 detections)
+landsat_45     40.8000   61.2900    21    # 1994-12-30 | Uzbekistan / Karakalpakstan gas field (127 detections)
+sentinel2      36.4330   61.4770     1    # 2023-01-15 | Turkmenistan Ahal province / NE Iran (119 detections)
+sentinel2      36.4330   61.4770    30    # 2023-12-31 | Turkmenistan Ahal province / NE Iran (119 detections)
+landsat_89     36.4330   61.4770     1    # 2023-01-21 | Turkmenistan Ahal province / NE Iran (119 detections)
+landsat_89     36.4330   61.4770    30    # 2023-12-31 | Turkmenistan Ahal province / NE Iran (119 detections)
+landsat_45     36.4330   61.4770     1    # 1994-02-22 | Turkmenistan Ahal province / NE Iran (119 detections)
+landsat_45     36.4330   61.4770    15    # 1994-11-21 | Turkmenistan Ahal province / NE Iran (119 detections)
+sentinel2      32.8410    3.2430     0    # 2019-01-05 | Algeria — Oued Mya basin, separate pad from Hassi R'Mel entry (58 detections)
+sentinel2      32.8410    3.2430    29    # 2019-12-31 | Algeria — Oued Mya basin, separate pad from Hassi R'Mel entry (58 detections)
+landsat_89     32.8410    3.2430     0    # 2024-01-03 | Algeria — Oued Mya basin, separate pad from Hassi R'Mel entry (58 detections)
+landsat_89     32.8410    3.2430    30    # 2024-12-28 | Algeria — Oued Mya basin, separate pad from Hassi R'Mel entry (58 detections)
+landsat_45     32.8410    3.2430     0    # 2010-01-20 | Algeria — Oued Mya basin, separate pad from Hassi R'Mel entry (58 detections)
+landsat_45     32.8410    3.2430     7    # 2010-11-20 | Algeria — Oued Mya basin, separate pad from Hassi R'Mel entry (58 detections)
+sentinel2      28.6990    7.5850     0    # 2019-01-01 | Algeria south / Saharan O&G (12 detections)
+sentinel2      28.6990    7.5850    30    # 2019-12-30 | Algeria south / Saharan O&G (12 detections)
+landsat_89     28.6990    7.5850     0    # 2019-01-01 | Algeria south / Saharan O&G (12 detections)
+landsat_89     28.6990    7.5850    29    # 2019-12-26 | Algeria south / Saharan O&G (12 detections)
+landsat_45     28.6990    7.5850     0    # 2010-01-08 | Algeria south / Saharan O&G (12 detections)
+landsat_45     28.6990    7.5850    29    # 2010-12-26 | Algeria south / Saharan O&G (12 detections)
+sentinel2      31.0760   26.6820     0    # 2023-01-04 | Egypt Western Desert (10 detections)
+sentinel2      31.0760   26.6820    27    # 2023-12-05 | Egypt Western Desert (10 detections)
+landsat_89     31.0760   26.6820     0    # 2023-01-07 | Egypt Western Desert (10 detections)
+landsat_89     31.0760   26.6820    30    # 2023-12-26 | Egypt Western Desert (10 detections)
+landsat_45     31.0760   26.6820     0    # 2010-01-20 | Egypt Western Desert (10 detections)
+landsat_45     31.0760   26.6820    23    # 2010-12-29 | Egypt Western Desert (10 detections)
+sentinel2      39.0460   54.5870     0    # 2023-01-04 | Turkmenistan Cheleken Peninsula (6 detections)
+sentinel2      39.0460   54.5870    30    # 2023-12-30 | Turkmenistan Cheleken Peninsula (6 detections)
+landsat_45     39.0460   54.5870     0    # 1994-01-08 | Turkmenistan Cheleken Peninsula (6 detections)
+landsat_45     39.0460   54.5870    17    # 1994-12-26 | Turkmenistan Cheleken Peninsula (6 detections)
+sentinel2      45.0920   55.0820     4    # 2020-02-22 | Kazakhstan Pre-Caspian basin (5 detections)
+sentinel2      45.0920   55.0820    30    # 2020-12-30 | Kazakhstan Pre-Caspian basin (5 detections)
+landsat_45     45.0920   55.0820     0    # 2009-01-24 | Kazakhstan Pre-Caspian basin (5 detections)
+landsat_45     45.0920   55.0820    17    # 2009-12-10 | Kazakhstan Pre-Caspian basin (5 detections)
+sentinel2      38.3950   62.5000     1    # 2023-01-15 | Turkmenistan Mary province / NW Afghanistan (3 detections)
+sentinel2      38.3950   62.5000    29    # 2023-12-31 | Turkmenistan Mary province / NW Afghanistan (3 detections)
+landsat_45     38.3950   62.5000     2    # 1986-04-14 | Turkmenistan Mary province / NW Afghanistan (3 detections)
+landsat_45     38.3950   62.5000    10    # 1986-10-23 | Turkmenistan Mary province / NW Afghanistan (3 detections)
+sentinel2      38.7480   62.5680     1    # 2023-01-15 | Turkmenistan Mary province / NW Afghanistan #2 (3 detections)
+sentinel2      38.7480   62.5680    29    # 2023-12-31 | Turkmenistan Mary province / NW Afghanistan #2 (3 detections)
+landsat_45     38.7480   62.5680     0    # 1987-01-02 | Turkmenistan Mary province / NW Afghanistan #2 (3 detections)
+landsat_45     38.7480   62.5680    21    # 1987-11-18 | Turkmenistan Mary province / NW Afghanistan #2 (3 detections)
+sentinel2      37.3460   61.0000     0    # 2023-01-03 | Turkmenistan / Afghanistan border area (3 detections)
+sentinel2      37.3460   61.0000    30    # 2023-12-31 | Turkmenistan / Afghanistan border area (3 detections)
+landsat_45     37.3460   61.0000     0    # 1987-01-02 | Turkmenistan / Afghanistan border area (3 detections)
+landsat_45     37.3460   61.0000    27    # 1987-11-25 | Turkmenistan / Afghanistan border area (3 detections)
+sentinel2      38.0970   54.1690     0    # 2023-01-04 | Central Turkmenistan (3 detections)
+sentinel2      38.0970   54.1690    29    # 2023-12-30 | Central Turkmenistan (3 detections)
+landsat_45     38.0970   54.1690     0    # 1993-01-05 | Central Turkmenistan (3 detections)
+landsat_45     38.0970   54.1690    18    # 1993-12-23 | Central Turkmenistan (3 detections)
+sentinel2      31.8810 -103.8690     0    # 2023-01-05 | Permian Basin TX — new pad (3 detections)
+sentinel2      31.8810 -103.8690    29    # 2023-12-31 | Permian Basin TX — new pad (3 detections)
+landsat_45     31.8810 -103.8690     1    # 2010-01-23 | Permian Basin TX — new pad (3 detections)
+landsat_45     31.8810 -103.8690    19    # 2010-12-25 | Permian Basin TX — new pad (3 detections)
+sentinel2      32.2240 -103.4920     1    # 2019-01-11 | Permian Basin NM — Eddy County (3 detections)
+sentinel2      32.2240 -103.4920    29    # 2019-12-17 | Permian Basin NM — Eddy County (3 detections)
+landsat_45     32.2240 -103.4920     3    # 2010-02-24 | Permian Basin NM — Eddy County (3 detections)
+landsat_45     32.2240 -103.4920    19    # 2010-12-25 | Permian Basin NM — Eddy County (3 detections)
+sentinel2      31.5840 -102.1600     1    # 2020-01-13 | Permian Basin TX — Midland/Ector area (3 detections)
+sentinel2      31.5840 -102.1600    28    # 2020-12-06 | Permian Basin TX — Midland/Ector area (3 detections)
+landsat_45     31.5840 -102.1600     1    # 2010-02-01 | Permian Basin TX — Midland/Ector area (3 detections)
+landsat_45     31.5840 -102.1600    20    # 2010-12-18 | Permian Basin TX — Midland/Ector area (3 detections)
+sentinel2      28.4600    1.5050     0    # 2017-01-10 | Algeria south — Illizi/Tamanrasset basin (3 detections)
+sentinel2      28.4600    1.5050    29    # 2017-12-31 | Algeria south — Illizi/Tamanrasset basin (3 detections)
+landsat_45     28.4600    1.5050     0    # 2010-01-11 | Algeria south — Illizi/Tamanrasset basin (3 detections)
+landsat_45     28.4600    1.5050    21    # 2010-12-29 | Algeria south — Illizi/Tamanrasset basin (3 detections)
+landsat_45     39.4969   53.6367     0    # 2009-01-17 | Tier 1 — Frequent emitters: MARS T_1 (Turkmenistan, Oil and Gas; 175 plume / 563 labelled dates; he2
+landsat_45     39.4969   53.6367    27    # 2009-11-08 | Tier 1 — Frequent emitters: MARS T_1 (Turkmenistan, Oil and Gas; 175 plume / 563 labelled dates; he2
+landsat_89     39.4969   53.6367     0    # 2017-01-07 | Tier 1 — Frequent emitters: MARS T_1 (Turkmenistan, Oil and Gas; 175 plume / 563 labelled dates; he2
+landsat_89     39.4969   53.6367    29    # 2017-12-16 | Tier 1 — Frequent emitters: MARS T_1 (Turkmenistan, Oil and Gas; 175 plume / 563 labelled dates; he2
+sentinel2      39.4969   53.6367     1    # 2017-01-30 | Tier 1 — Frequent emitters: MARS T_1 (Turkmenistan, Oil and Gas; 175 plume / 563 labelled dates; he2
+sentinel2      39.4969   53.6367    30    # 2017-12-31 | Tier 1 — Frequent emitters: MARS T_1 (Turkmenistan, Oil and Gas; 175 plume / 563 labelled dates; he2
+landsat_89     32.3647 -101.3286     0    # 2023-01-04 | Tier 1 — Frequent emitters: MARS EMIT_CH4_PlumeComplex-395 (United States of America, Oil and Gas; 2
+landsat_89     32.3647 -101.3286    31    # 2023-12-31 | Tier 1 — Frequent emitters: MARS EMIT_CH4_PlumeComplex-395 (United States of America, Oil and Gas; 2
+landsat_89     31.7779    5.9951     2    # 2013-04-20 | Tier 1 — Frequent emitters: MARS P2 (Algeria, Oil and Gas; 510 plume / 581 labelled dates; he2024_la
+landsat_89     31.7779    5.9951    17    # 2013-12-16 | Tier 1 — Frequent emitters: MARS P2 (Algeria, Oil and Gas; 510 plume / 581 labelled dates; he2024_la
+sentinel2      31.7779    5.9951     1    # 2023-01-13 | Tier 1 — Frequent emitters: MARS P2 (Algeria, Oil and Gas; 510 plume / 581 labelled dates; he2024_la
+sentinel2      31.7779    5.9951    29    # 2023-12-29 | Tier 1 — Frequent emitters: MARS P2 (Algeria, Oil and Gas; 510 plume / 581 labelled dates; he2024_la
+landsat_89     15.5637   45.7985     0    # 2018-01-08 | Tier 1 — Frequent emitters: MARS Y_1 (Yemen, Oil and Gas; 280 plume / 423 labelled dates; mars)
+landsat_89     15.5637   45.7985    52    # 2023-12-24 | Tier 1 — Frequent emitters: MARS Y_1 (Yemen, Oil and Gas; 280 plume / 423 labelled dates; mars)
+sentinel2      15.5637   45.7985     0    # 2021-01-02 | Tier 1 — Frequent emitters: MARS Y_1 (Yemen, Oil and Gas; 280 plume / 423 labelled dates; mars)
+sentinel2      15.5637   45.7985    30    # 2021-12-28 | Tier 1 — Frequent emitters: MARS Y_1 (Yemen, Oil and Gas; 280 plume / 423 labelled dates; mars)
+landsat_89     30.9945   49.9467     1    # 2023-01-15 | Tier 1 — Frequent emitters: MARS EMIT_CH4_PlumeComplex-946 (Iran (Islamic Republic of), Oil and Gas;
+landsat_89     30.9945   49.9467    60    # 2024-12-27 | Tier 1 — Frequent emitters: MARS EMIT_CH4_PlumeComplex-946 (Iran (Islamic Republic of), Oil and Gas;
+landsat_89     35.3703   38.6140     0    # 2023-01-06 | Tier 1 — Frequent emitters: MARS EMIT_CH4_PlumeComplex-1987 (Syrian Arab Republic, Oil and Gas; 39 p
+landsat_89     35.3703   38.6140    60    # 2024-12-18 | Tier 1 — Frequent emitters: MARS EMIT_CH4_PlumeComplex-1987 (Syrian Arab Republic, Oil and Gas; 39 p
+sentinel2      35.3703   38.6140     0    # 2024-01-02 | Tier 1 — Frequent emitters: MARS EMIT_CH4_PlumeComplex-1987 (Syrian Arab Republic, Oil and Gas; 39 p
+sentinel2      35.3703   38.6140    29    # 2024-12-17 | Tier 1 — Frequent emitters: MARS EMIT_CH4_PlumeComplex-1987 (Syrian Arab Republic, Oil and Gas; 39 p
+landsat_89      9.6787  -63.4745     3    # 2024-02-12 | Tier 1 — Frequent emitters: MARS VEN_whwgthbp0 (Venezuela, Oil and Gas; 3 plume / 9 labelled dates; 
+landsat_89      9.6787  -63.4745    22    # 2024-10-01 | Tier 1 — Frequent emitters: MARS VEN_whwgthbp0 (Venezuela, Oil and Gas; 3 plume / 9 labelled dates; 
+sentinel2       9.6787  -63.4745     4    # 2024-02-20 | Tier 1 — Frequent emitters: MARS VEN_whwgthbp0 (Venezuela, Oil and Gas; 3 plume / 9 labelled dates; 
+sentinel2       9.6787  -63.4745    23    # 2024-10-17 | Tier 1 — Frequent emitters: MARS VEN_whwgthbp0 (Venezuela, Oil and Gas; 3 plume / 9 labelled dates; 
+landsat_89     28.4731   21.8195     0    # 2024-01-08 | Tier 1 — Frequent emitters: MARS Masrab_1 (Libya, Oil and Gas; 4 plume / 7 labelled dates; mars)
+landsat_89     28.4731   21.8195    30    # 2024-12-25 | Tier 1 — Frequent emitters: MARS Masrab_1 (Libya, Oil and Gas; 4 plume / 7 labelled dates; mars)
+landsat_89     32.2644 -101.9815     0    # 2023-01-04 | Tier 2 — Moderate emitters: MARS EMIT_CH4_PlumeComplex-350 (United States of America, Oil and Gas; 3
+landsat_89     32.2644 -101.9815    29    # 2023-12-30 | Tier 2 — Moderate emitters: MARS EMIT_CH4_PlumeComplex-350 (United States of America, Oil and Gas; 3
+sentinel2      32.2644 -101.9815     1    # 2024-01-17 | Tier 2 — Moderate emitters: MARS EMIT_CH4_PlumeComplex-350 (United States of America, Oil and Gas; 3
+sentinel2      32.2644 -101.9815    30    # 2024-12-30 | Tier 2 — Moderate emitters: MARS EMIT_CH4_PlumeComplex-350 (United States of America, Oil and Gas; 3
+sentinel2      31.8637    6.1731     0    # 2019-01-02 | Tier 2 — Moderate emitters: MARS A_7 (Algeria, Oil and Gas; 3 plume / 427 labelled dates; he2024_lab
+sentinel2      31.8637    6.1731    59    # 2020-12-04 | Tier 2 — Moderate emitters: MARS A_7 (Algeria, Oil and Gas; 3 plume / 427 labelled dates; he2024_lab
+landsat_89     31.8637    6.1731     0    # 2022-01-07 | Tier 2 — Moderate emitters: MARS A_7 (Algeria, Oil and Gas; 3 plume / 427 labelled dates; he2024_lab
+landsat_89     31.8637    6.1731    29    # 2022-12-25 | Tier 2 — Moderate emitters: MARS A_7 (Algeria, Oil and Gas; 3 plume / 427 labelled dates; he2024_lab
+landsat_89     39.4550   53.6120     0    # 2023-01-07 | Tier 2 — Moderate emitters: He et al. 2024 labelled site 39.455, 53.612 (Turkmenistan, Oil and Gas; 
+landsat_89     39.4550   53.6120    60    # 2024-12-03 | Tier 2 — Moderate emitters: He et al. 2024 labelled site 39.455, 53.612 (Turkmenistan, Oil and Gas; 
+landsat_89     28.9037   20.9816     1    # 2019-01-25 | Tier 2 — Moderate emitters: MARS L_1 (Libya, Oil and Gas; 70 plume / 445 labelled dates; mars)
+landsat_89     28.9037   20.9816    51    # 2023-12-14 | Tier 2 — Moderate emitters: MARS L_1 (Libya, Oil and Gas; 70 plume / 445 labelled dates; mars)
+sentinel2      28.9037   20.9816     0    # 2023-01-05 | Tier 2 — Moderate emitters: MARS L_1 (Libya, Oil and Gas; 70 plume / 445 labelled dates; mars)
+sentinel2      28.9037   20.9816    30    # 2023-12-31 | Tier 2 — Moderate emitters: MARS L_1 (Libya, Oil and Gas; 70 plume / 445 labelled dates; mars)
+landsat_89     43.3464   52.4962     0    # 2018-02-09 | Tier 2 — Moderate emitters: MARS K_3 (Kazakhstan, Oil and Gas; 25 plume / 512 labelled dates; mars)
+landsat_89     43.3464   52.4962    26    # 2018-11-24 | Tier 2 — Moderate emitters: MARS K_3 (Kazakhstan, Oil and Gas; 25 plume / 512 labelled dates; mars)
+sentinel2      43.3464   52.4962     0    # 2020-01-03 | Tier 2 — Moderate emitters: MARS K_3 (Kazakhstan, Oil and Gas; 25 plume / 512 labelled dates; mars)
+sentinel2      43.3464   52.4962    58    # 2024-12-05 | Tier 2 — Moderate emitters: MARS K_3 (Kazakhstan, Oil and Gas; 25 plume / 512 labelled dates; mars)
+landsat_89     27.5350   53.2940     0    # 2021-01-11 | Tier 2 — Moderate emitters: MARS I_S_1 (Iran (Islamic Republic of), Oil and Gas; 4 plume / 353 label
+landsat_89     27.5350   53.2940    25    # 2021-12-21 | Tier 2 — Moderate emitters: MARS I_S_1 (Iran (Islamic Republic of), Oil and Gas; 4 plume / 353 label
+sentinel2      27.5350   53.2940     0    # 2021-01-01 | Tier 2 — Moderate emitters: MARS I_S_1 (Iran (Islamic Republic of), Oil and Gas; 4 plume / 353 label
+sentinel2      27.5350   53.2940    29    # 2021-12-27 | Tier 2 — Moderate emitters: MARS I_S_1 (Iran (Islamic Republic of), Oil and Gas; 4 plume / 353 label
