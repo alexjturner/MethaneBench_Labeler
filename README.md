@@ -71,7 +71,6 @@ All configuration is via environment variables:
 | `SITE_CACHE_MB` | `2000` | Memory for pixel arrays. Each site's file is read when one of its scenes is first served and dropped least-recently-used first |
 | `INDEX_CACHE` | `./imagery_index_cache.json` | Startup index of every file (dates, shape, invalid / cloud fractions). A restart only rescans new or changed files |
 | `VERBOSE_LOAD` | `0` | `1` prints every indexed file at startup (otherwise only files with excluded scenes) |
-| `ACCESS_PASSWORD` | (none) | Shared password for test deployments: visitors enter it on a password page before the app. Unset = no gate |
 
 ## Imagery format
 

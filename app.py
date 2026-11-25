@@ -16,8 +16,6 @@ Environment variables:
     INDEX_CACHE      - JSON file caching the per-file scene index, so restarts only rescan new or
                        changed files (default: ./imagery_index_cache.json)
     VERBOSE_LOAD     - 1 to print every indexed file at startup (default: only files with exclusions)
-    ACCESS_PASSWORD  - shared password for test deployments; when set, a password page gates the whole
-                       app (default: unset, no gate)
     CALIBRATION_KEY  - answer key for training / test mode (default: <calibration file stem>_key.json
                        next to CALIBRATION_FILE; written by data_processing/build_calibration_key.py).
                        Without it calibration scenes are served as before, with no feedback or scoring.
@@ -65,9 +63,6 @@ SITE_CACHE_MB      = float(os.environ.get("SITE_CACHE_MB", "2000"))
 INDEX_CACHE        = Path(os.environ.get("INDEX_CACHE", "imagery_index_cache.json"))
 INDEX_CACHE_VERSION = 1
 VERBOSE_LOAD       = os.environ.get("VERBOSE_LOAD", "0") == "1"   # print every indexed file
-# Optional shared password for test deployments: when set, every page and API call needs it
-# (entered once on a password page, then kept in a cookie). Unset = no gate (production).
-ACCESS_PASSWORD    = os.environ.get("ACCESS_PASSWORD", "")
 
 # ΔdR (multi-date methane layer): this acquisition's dR minus the per-pixel median
 # dR of the site's other cloud-free acquisitions (any year), minus the scene median
@@ -602,63 +597,6 @@ def _init_db():
 # ── FastAPI app ───────────────────────────────────────────────────────────────
 
 app = FastAPI(title="Methane Plume Labeler")
-
-# ── Optional password gate (ACCESS_PASSWORD) ──────────────────────────────────
-
-if ACCESS_PASSWORD:
-    import hmac, hashlib, secrets
-    from urllib.parse import parse_qs
-    from fastapi import Request
-    from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
-
-    _ACCESS_COOKIE = "mb_access"
-    # Cookie value: HMAC of the password with a per-process secret, so it can't be forged and
-    # changing the password (or restarting) logs everyone out
-    _ACCESS_SECRET = secrets.token_bytes(32)
-    _ACCESS_TOKEN  = hmac.new(_ACCESS_SECRET, ACCESS_PASSWORD.encode(), hashlib.sha256).hexdigest()
-
-    def _access_page(error: bool = False) -> HTMLResponse:
-        msg = '<p class="err">Incorrect password.</p>' if error else ""
-        return HTMLResponse(f"""<!doctype html><html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MethaneBench Labeler — test access</title>
-<style>
- body{{font-family:system-ui,sans-serif;background:#1c1c1e;color:#e0e0e0;display:flex;
-      align-items:center;justify-content:center;height:100vh;margin:0}}
- form{{background:#2c2c2e;padding:2rem 2.5rem;border-radius:10px;width:300px}}
- h1{{font-size:1.15rem;margin:0 0 .4rem}} p{{font-size:.9rem;color:#aaa;margin:.3rem 0 1rem}}
- input{{width:100%;box-sizing:border-box;padding:.55rem;margin-bottom:.8rem;border-radius:6px;
-       border:1px solid #555;background:#1c1c1e;color:#e0e0e0;font-size:1rem}}
- button{{width:100%;padding:.55rem;border:0;border-radius:6px;background:#0a84ff;color:#fff;
-        font-size:1rem;cursor:pointer}} .err{{color:#ff6b6b}}
-</style></head><body>
-<form method="post" action="/access">
- <h1>MethaneBench Plume Labeler</h1>
- <p>Test version. Enter the access password to continue.</p>{msg}
- <input type="password" name="password" autofocus required placeholder="Password">
- <button type="submit">Continue</button>
-</form></body></html>""", status_code=401 if error else 200)
-
-    @app.middleware("http")
-    async def _access_gate(request: Request, call_next):
-        if request.url.path == "/access":
-            if request.method == "POST":
-                form = parse_qs((await request.body()).decode())
-                given = (form.get("password") or [""])[0]
-                if hmac.compare_digest(given.encode(), ACCESS_PASSWORD.encode()):
-                    resp = RedirectResponse("/", status_code=303)
-                    resp.set_cookie(_ACCESS_COOKIE, _ACCESS_TOKEN, httponly=True,
-                                    samesite="lax", secure=request.url.scheme == "https"
-                                    or request.headers.get("x-forwarded-proto") == "https",
-                                    max_age=30 * 24 * 3600)
-                    return resp
-                return _access_page(error=True)
-            return _access_page()
-        if hmac.compare_digest(request.cookies.get(_ACCESS_COOKIE, ""), _ACCESS_TOKEN):
-            return await call_next(request)
-        if request.url.path.startswith("/api/"):
-            return JSONResponse({"detail": "Access password required"}, status_code=401)
-        return RedirectResponse("/access", status_code=303)
 
 
 @app.on_event("startup")
