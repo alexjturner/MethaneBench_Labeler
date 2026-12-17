@@ -329,8 +329,16 @@ main {
   padding: 6px;
   background: var(--bg);
   border-left: 1px solid var(--border);
-  overflow-y: auto;    /* only scrolls in very short windows */
+  overflow-y: auto;    /* about 5 previews fit; scroll for the rest */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
 }
+.thumb-strip::-webkit-scrollbar       { width: 6px; }
+.thumb-strip::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 3px; }
+/* Image + polygon overlay inside a preview */
+.thumb-frame { position: relative; line-height: 0; }
+.thumb-ov    { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .thumb-item {
   cursor: pointer;
   border: 2px solid transparent;
@@ -340,7 +348,7 @@ main {
   flex: 0 0 auto;    /* natural height: thumbnails keep the scene's aspect ratio */
   display: flex;
   flex-direction: column;
-  width: clamp(56px, calc(var(--display-box) / 5 - 26px), 88px);   /* all 5 previews fit the strip */
+  width: clamp(56px, calc(var(--display-box) / 5 - 26px), 88px);   /* ~5 previews visible; the strip scrolls */
 }
 .thumb-item:hover   { border-color: var(--muted); }
 .thumb-item.active  { border-color: var(--accent); }
@@ -499,6 +507,13 @@ main {
 .poly-label  { flex: 1; color: var(--muted); }
 .poly-del    { cursor: pointer; color: var(--danger); font-size: 15px; line-height: 1; opacity: 0.7; }
 .poly-del:hover { opacity: 1; }
+.poly-add    { cursor: pointer; color: var(--muted); font-size: 16px; font-weight: 700; line-height: 1;
+               padding: 0 4px; border-radius: 4px; user-select: none; }
+.poly-add:hover  { color: var(--text); }
+.poly-add.active { background: var(--accent); color: #fff; }
+.polygon-item.adding { outline: 1px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.poly-adding { font-size: 11px; color: var(--accent); }
+#canvas.adding { cursor: copy; }
 .poly-eye    { cursor: pointer; font-size: 14px; line-height: 1; opacity: 0.8; user-select: none; }
 .poly-eye:hover { opacity: 1; }
 .polygon-item.hidden-poly .poly-swatch,
@@ -770,7 +785,7 @@ footer .footer-sep { color: var(--border); }
     </div>
     <p class="desc">
       Help train methane detection models by labeling satellite imagery.
-      Draw polygons around methane plumes — or mark scenes with no visible plume.
+      Draw polygons around methane plumes or mark scenes as not having a visible plume.
       Your labels are anonymous and used only for scientific research.
     </p>
 
@@ -794,7 +809,7 @@ footer .footer-sep { color: var(--border); }
           <input type="radio" name="expertise" value="2" />
           <div>
             <div class="opt-title">Greenhouse gas scientist</div>
-            <div class="opt-desc">I work on GHG emissions but not specifically satellite methane detection.</div>
+            <div class="opt-desc">I work on greenhouse gas emissions but not specifically satellite methane detection.</div>
           </div>
         </label>
         <label class="expertise-option" onclick="selectExpertise(3)">
@@ -870,7 +885,7 @@ footer .footer-sep { color: var(--border); }
           <div class="canvas-overlay-msg" id="canvas-msg"></div>
         </div>
 
-        <!-- Thumbnail strip (5 views, no polygon overlay) -->
+        <!-- Thumbnail strip (scrolls; drawn polygons are mirrored on every preview) -->
         <div class="thumb-strip" id="thumb-strip">
           <div class="thumb-item active" data-view="rgb"    onclick="switchView('rgb')">
             <img class="thumb-img" id="thumb-rgb" alt="RGB">
@@ -879,6 +894,18 @@ footer .footer-sep { color: var(--border); }
           <div class="thumb-item" data-view="zscore" onclick="switchView('zscore')">
             <img class="thumb-img" id="thumb-zscore" alt="Methane">
             <span class="thumb-label">Methane</span>
+          </div>
+          <div class="thumb-item" data-view="swir1" onclick="switchView('swir1')">
+            <img class="thumb-img" id="thumb-swir1" alt="SWIR1 band">
+            <span class="thumb-label" id="thumb-label-swir1">SWIR1</span>
+          </div>
+          <div class="thumb-item" data-view="swir2" onclick="switchView('swir2')">
+            <img class="thumb-img" id="thumb-swir2" alt="SWIR2 band">
+            <span class="thumb-label" id="thumb-label-swir2">SWIR2</span>
+          </div>
+          <div class="thumb-item" data-view="albedo" onclick="switchView('albedo')">
+            <img class="thumb-img" id="thumb-albedo" alt="Albedo">
+            <span class="thumb-label">Albedo</span>
           </div>
           <div class="thumb-item" data-view="ndvi"   onclick="switchView('ndvi')">
             <img class="thumb-img" id="thumb-ndvi" alt="NDVI">
@@ -920,6 +947,7 @@ footer .footer-sep { color: var(--border); }
             <li>With <strong>Snap to pixels</strong> on, outlines follow the image pixel edges</li>
             <li><strong>Double-click</strong> or click the first vertex ●&nbsp;to close</li>
             <li>Draw <strong>multiple polygons</strong> for multiple plumes</li>
+            <li>Click <strong>+</strong> next to a polygon to <strong>add to it</strong>: subsequent outlines you draw join that polygon (Esc to stop)</li>
             <li>Click a thumbnail to switch the active view</li>
             <li><span class="key">Esc</span> cancels the polygon in progress</li>
             <li><span class="key">H</span> hides/shows drawn polygons</li>
@@ -967,7 +995,7 @@ footer .footer-sep { color: var(--border); }
   <div class="done-card">
     <div class="done-icon">🎉</div>
     <h2>All done — thank you!</h2>
-    <p id="done-msg">You've labeled all available scenes. Your contributions will help train better methane detection models.</p>
+    <p id="done-msg">You've labeled all available scenes. Your contributions are greatly appreciated.</p>
   </div>
 </div>
 
@@ -998,36 +1026,37 @@ footer .footer-sep { color: var(--border); }
     </ul>
 
     <h3>The image views</h3>
-    <p>Click the thumbnails to the right of the main image to switch views. Your polygons stay in place when you switch, so you can check one outline against several views.</p>
+    <p>Click the thumbnails to the right of the main image to switch views. Your polygon stays in place when you switch layers, and are also shwon on the thumbnails. Scroll the thumbnail strip to see all the views.</p>
     <table class="view-table">
-      <tr><td>RGB</td><td>True-colour image. Use it to see the surface: facilities, roads, fields, water, clouds.</td></tr>
-      <tr><td>Methane</td><td>Methane signal: how unusual this image's shortwave-infrared band ratio (dR) is compared with the same place on other dates that year. Red means more methane-like absorption than usual, which is where plumes show up. Things that changed on the ground (new pads, ponds, wet soil, crops, cloud shadows) can also turn red, so look for a plume shape and check red features against RGB and Hi-res.</td></tr>
+      <tr><td>RGB</td><td>True-colour image.</td></tr>
+      <tr><td>Methane</td><td>Methane signal: how unusual this image's shortwave-infrared band ratio (dR) is compared with the same place on other dates that year. Higher index values (red) mean a potentially a higher methane concentration. New changes on the ground (new pads, ponds, wet soil, crops, cloud shadows) can also have a higher dR; compare plume shapes with other layers to confirm if it is a plume or not.</td></tr>
       <tr><td>NDVI</td><td>Vegetation index (light grey = bare ground, green = vegetation). Use it to check whether a red Methane feature just follows a field or other vegetation edge.</td></tr>
-      <tr><td>Hi-res</td><td>High-resolution basemap (Esri World Imagery) of the same area, for identifying surface features. Scroll to zoom and drag to pan. Keep in mind:
+      <tr><td>Hi-res</td><td>High-resolution basemap (Esri World Imagery) of the same area, for identifying surface features. Scroll to zoom and drag to pan. Please keep in mind the following:
     <ul>
-      <li><strong>Not from the scene date.</strong> The basemap is a mosaic of images from different dates, often
+      <li><strong>Not from the scene date</strong> The basemap is a mosaic of images from different dates, often
       years apart from the satellite scene. Pads, ponds, roads and other facilities may have been built,
       removed or changed since.</li>
-      <li><strong>Approximate position.</strong> The scene is on a UTM grid and the basemap on a web map
+      <li><strong>Approximate position</strong> The scene is on a UTM grid and the basemap on a web map
       projection, so the scene outline (dashed) and your polygons can be offset by up to a few tens of
       metres, about one or two image pixels, mostly near the edges.</li>
-      <li><strong>Resolution varies.</strong> About 0.3&ndash;1 m in most places, coarser in some remote areas.
-      Zooming in past the available detail shows a "Map data not yet available" tile.</li>
-      <li><strong>Context only.</strong> Methane cannot be seen in it. Use it to identify surface features
-      (pads, tanks, pits, roads, fields) that could explain a red Methane feature. You cannot draw on this view;
+      <li><strong>Resolution varies</strong> About 0.3&ndash;1 m in most places, coarser in some remote areas.
+      Zooming in past the available detail shows a "Map data not yet available" tag.</li>
+      <li><strong>Context only</strong> Use this layer to identify surface features
+      (pads, tanks, pits, roads, fields) that could explain a potential Methane feature. You cannot draw on this view;
       your polygons are shown as outlines.</li>
     </ul></td></tr>
-      <tr><td>Clouds</td><td>Cloud mask from the satellite product, shown only when available. Light areas are flagged as cloud or cloud shadow. Tick <strong>Cloud overlay</strong> above the image to tint those pixels on every view.</td></tr>
+      <tr><td>Clouds</td><td>Cloud mask from the satellite product, shown only when available. Light areas are flagged as cloud or cloud shadow. Tick <strong>Cloud overlay</strong> above the image to show the cloud mask on all layers.</td></tr>
     </table>
     <p>Click the <strong>&#9432;</strong> button under the image to see how the current layer is calculated.</p>
 
     <h3>Drawing polygons</h3>
     <ol>
-      <li><strong>Click</strong> on the image to place each corner of the polygon, or <strong>click and drag</strong> to trace the plume outline freehand. Releasing the mouse closes a freehand outline. With <strong>Snap to pixels</strong> (on by default), each finished outline is redrawn along the edges of the image pixels it covers.</li>
+      <li><strong>Click</strong> on the image to place each corner of the polygon, or <strong>click and drag</strong> to trace the plume outline freehand. Releasing the mouse closes a freehand outline. Each finished outline is redrawn along the edges of the image pixels it covers.</li>
       <li><strong>Double-click</strong>, or click the first corner again, to close the polygon.</li>
       <li>Draw a <strong>separate polygon for each plume</strong> if there is more than one.</li>
-      <li>To trim a polygon, turn on <strong>Eraser</strong> (above the image, or press <span class="key">E</span>) and outline the part to remove, by clicking or dragging as when drawing. The erased pixels are removed from every visible polygon. Erase from the edge: a hole in the middle of a polygon is not allowed. Press <span class="key">E</span> again to go back to drawing.</li>
-      <li>Press <span class="key">Esc</span> to cancel an outline you are still drawing, or click <strong>Undo</strong> to reverse the last change (a new polygon, an erase or a delete).</li>
+      <li>To <strong>extend a polygon</strong>, click <strong>+</strong> next to the polygon you wish to add to in the polygon list. Then draw the extension area. The additional area does not necessarily have to touch the existing polygon (i.e. a plume signature can be disrupted by a clopud). Click <strong>+</strong> again or press <span class="key">Esc</span> to go back to drawing new polygons.</li>
+      <li>To trim a polygon, turn on <strong>Eraser</strong> (or press <span class="key">E</span>) and outline the part to remove by clicking or dragging. The erased pixels are removed from every visible polygon. A hole in the middle of a polygon is not allowed. Press <span class="key">E</span> again to go back to drawing.</li>
+      <li>Press <span class="key">Esc</span> to cancel an outline you are still drawing, or click <strong>Undo</strong> to reverse the last change.</li>
     </ol>
 
     <h3>Examples</h3>
@@ -1059,7 +1088,7 @@ footer .footer-sep { color: var(--border); }
         </div>
         <div class="example-body">
           <span class="example-tag">Bad label: not a plume</span>
-          <p>The polygon covers something that is not a plume, such as a surface feature, cloud edge, or noise. Check the other views before labeling.</p>
+          <p>The polygon covers something that is not a plume. This could be a surface feature, cloud edge, or noise. Check the other views before finalizing the label.</p>
         </div>
       </div>
       <div class="example-card ambiguous">
@@ -1069,7 +1098,7 @@ footer .footer-sep { color: var(--border); }
         </div>
         <div class="example-body">
           <span class="example-tag">Ambiguous: no plume</span>
-          <p>The Methane layer can show red patches when there is no plume. Surface features, wet or disturbed ground, cloud and shadow edges, and changes between acquisitions can all look like methane. Compare the RGB and Clouds views: a plume starts at a source and is shaped by the wind. If nothing does, choose <strong>No plume visible</strong>.</p>
+          <p>The Methane layer can show red patches when there is no plume. Surface features, wet or disturbed ground, cloud and shadow edges, and changes between acquisitions can all look like methane. Use the other layers to determine if it is a plume or not.  If there is no plume, choose <strong>No plume visible</strong>.</p>
         </div>
       </div>
     </div>
@@ -1088,10 +1117,20 @@ footer .footer-sep { color: var(--border); }
 
 <script>
 // ── Constants ───────────────────────────────────────────────────────────
-const VIEWS = ['rgb', 'zscore', 'ndvi', 'hires', 'cloudmask'];
+const VIEWS = ['rgb', 'zscore', 'swir1', 'swir2', 'albedo', 'ndvi', 'hires', 'cloudmask'];
+// Sensor band names of the two SWIR channels
+const SWIR_BANDS = {
+  sentinel2:  {swir1: 'B11', swir2: 'B12'},
+  landsat_89: {swir1: 'B6',  swir2: 'B7'},
+  landsat_45: {swir1: 'B5',  swir2: 'B7'},
+};
+const swirBand = view => (SWIR_BANDS[currentScene?.instrument] || {})[view] || view.toUpperCase();
 const VIEW_HINTS = {
   rgb:    'True-colour composite (Red / Green / Blue)',
   zscore: 'Methane = dR on this date vs. the same pixel on other dates that year — red = unusually strong SWIR2 absorption, possible methane',
+  swir1:  () => `${swirBand('swir1')} (SWIR1, ~1.6 µm) reflectance — weak methane absorption; compare with ${swirBand('swir2')}`,
+  swir2:  () => `${swirBand('swir2')} (SWIR2, ~2.2 µm) reflectance — methane absorbs here, so a plume can look slightly darker than in ${swirBand('swir1')}`,
+  albedo: 'Broadband shortwave albedo (0 to 0.5) — dark surfaces give noisier Methane values; bright edges can cause false features',
   ndvi:   'NDVI = (NIR−Red)/(NIR+Red) — vegetation index (light grey = bare ground, green = vegetation)',
   hires:  'High-resolution basemap (Esri World Imagery) — context only, NOT from the scene date; scroll to zoom, drag to pan',
   cloudmask: 'Cloud mask from the satellite product (Cloud Score+ / Landsat QA) — light = cloud or shadow',
@@ -1100,62 +1139,87 @@ const VIEW_HINTS = {
 const BAND_TABLE = (rows) => `<table><tr><th></th><th>Sentinel-2</th><th>Landsat 8/9</th><th>Landsat 4/5</th></tr>${
   rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table>`;
 const SOURCE_NOTE = `<p>All layers use top-of-atmosphere reflectance from Google Earth Engine at each sensor's native
-  resolution (Sentinel-2 20 m, Landsat 30 m). Sentinel-2 and Landsat 4/5 reflectances are adjusted to match
+  resolution (Sentinel-2 10 to 20 m, Landsat 30 m). Sentinel-2 and Landsat 4/5 reflectances are adjusted to match
   Landsat 8/9 using the cross-sensor regressions of Chastain et al. (2019).</p>`;
 const VIEW_INFO = {
   rgb: `<h4>RGB (true colour)</h4>
-    <p>Red, green and blue reflectance shown as an ordinary colour photo. Each band is stretched separately
-    between its 2nd and 98th percentile in this scene, so contrast is comparable between scenes.</p>
+    <p>Red, green and blue reflectances are used to show true color images.</p>
     ${BAND_TABLE([['Red', 'B4', 'B4', 'B3'], ['Green', 'B3', 'B3', 'B2'], ['Blue', 'B2', 'B2', 'B1']])}${SOURCE_NOTE}`,
   zscore: `<h4>Methane (dR anomaly vs. same-year background)</h4>
-    <p>First the band ratio <code>dR = (SWIR1 &minus; SWIR2) / (SWIR1 + SWIR2)</code> is calculated for every
+    <p>First we calculate the band ratio <code>dR = (SWIR1 &minus; SWIR2) / (SWIR1 + SWIR2)</code> is calculated for every
     acquisition of this site.</p>
     ${BAND_TABLE([['SWIR1 (~1.6 &micro;m)', 'B11', 'B6', 'B5'], ['SWIR2 (~2.2 &micro;m)', 'B12', 'B7', 'B7']])}
-    <p>Methane absorbs sunlight much more strongly in the SWIR2 band than in SWIR1, so under a plume SWIR2 is darker
-    and dR goes up. The ground has its own dR too, so each pixel is compared with the same pixel on the site's
+    <p>Methane absorbs sunlight more in the SWIR2 than in SWIR1, so in a plume, SWIR2 is darker
+    and dR goes up. The ground has its own dR features too; in order to remove these we compare each pixel with
     other acquisitions from the same year:</p>
     <p><code>Methane = (dR(this date) &minus; mean dR) / standard deviation of dR</code>, with the mean and standard
     deviation taken per pixel over the other same-year acquisitions (all years if there are fewer than 5).
-    Cloudy pixels (cloud mask) in those other acquisitions are left out, and pixels with fewer than 3 clear
+    Cloud masked pixels in those other acquisitions are ignored, and pixels with fewer than 3 clear
     background values are left blank.</p>
     <p>The colour range is fixed at &plusmn;3 standard deviations: red means dR is unusually high for that pixel
     (methane-like absorption), blue unusually low, white typical.</p>
     <p>Anything that changed on the ground compared with the rest of the year (new pads or ponds, wet soil after
     rain, crops, flare smoke, cloud shadows) also shows up. Pixels that barely vary during the year can turn red or blue
     from small changes, so look for a coherent plume shape (a diffuse streak or fan from a point) that does not match
-    anything in RGB or Hi-res, rather than isolated red pixels.</p>${SOURCE_NOTE}`,
+    anything in RGB or the hi-res imagery, rather than isolated red pixels.</p>${SOURCE_NOTE}`,
+  swir1: `<h4>SWIR1 band (~1.6 &micro;m)</h4>
+    <p>Reflectance in the shorter-wave infrared band on its own, in grey, stretched between its 2nd and 98th
+    percentile in this scene.</p>
+    ${BAND_TABLE([['SWIR1 (~1.6 &micro;m)', 'B11', 'B6', 'B5']])}
+    <p>Methane absorbs only weakly here, so this band mostly shows the surface. Flip between SWIR1 and SWIR2: a
+    plume is a feature that is darker in SWIR2 but not in SWIR1. Something dark or bright in both bands is
+    on the surface.</p>${SOURCE_NOTE}`,
+  swir2: `<h4>SWIR2 band (~2.2 &micro;m)</h4>
+    <p>Reflectance in the longer-wave infrared band on its own, in grey, stretched between its 2nd and 98th
+    percentile in this scene.</p>
+    ${BAND_TABLE([['SWIR2 (~2.2 &micro;m)', 'B12', 'B7', 'B7']])}
+    <p>Methane absorbs strongly here, so a plume makes this band slightly darker. The effect is small 
+      and usually only visible in the methane layer, but large plumes over bright ground are visible.</p>${SOURCE_NOTE}`,
+  albedo: `<h4>Albedo (broadband shortwave)</h4>
+    <p>The fraction of sunlight reflected across the whole shortwave range using teh formula from Liang (2001):</p>
+    <p><code>albedo = 0.356&middot;Blue + 0.130&middot;Red + 0.373&middot;NIR + 0.085&middot;SWIR1 + 0.072&middot;SWIR2 &minus; 0.0018</code></p>
+    ${BAND_TABLE([['Blue', 'B2', 'B2', 'B1'], ['Red', 'B4', 'B4', 'B3'], ['NIR', 'B8', 'B5', 'B4'],
+                  ['SWIR1', 'B11', 'B6', 'B5'], ['SWIR2', 'B12', 'B7', 'B7']])}
+    <p>Shown on a fixed scale from 0 (dark blue) to 0.5 (yellow), so scenes can be compared. This is calculated from
+    top-of-atmosphere rather than surface reflectance, so it is an approximation.</p>
+    <p>Over dark surfaces (water, dense vegetation, dark rock) little light returns in the SWIR, so the methane
+    layer is noisier and false features are more likely. Sharp changes in brightness (field edges, roads, pads)
+    can also show up as methane features.</p>${SOURCE_NOTE}`,
   ndvi: `<h4>NDVI (vegetation index)</h4>
     <p><code>NDVI = (NIR &minus; Red) / (NIR + Red)</code>, shown from 0 (light grey, bare ground) to 0.8 (green,
     dense vegetation).</p>
     ${BAND_TABLE([['NIR', 'B8', 'B5', 'B4'], ['Red', 'B4', 'B4', 'B3']])}
-    <p>Use it to check whether a red Methane feature just follows a field or other vegetation edge.</p>${SOURCE_NOTE}`,
+    <p>Use NDVI to check whether a red methane feature just follows a field or other vegetation edge.</p>${SOURCE_NOTE}`,
   hires: `<h4>Hi-res basemap (Esri World Imagery)</h4>
-    <p>A high-resolution aerial/satellite basemap loaded live from Esri for the same area as the scene. Scroll
+    <p>A high-resolution aerial/satellite basemap loaded from Esri for the same area as the scene. Scroll
     to zoom and drag to pan. It opens at the same scale and extent as the other layers; the dashed square is the
     scene's footprint.</p>
     <ul>
-      <li><strong>Not from the scene date.</strong> The basemap is a mosaic of images from different dates, often
-      years apart from the satellite scene. Pads, ponds, roads and other facilities may have been built,
-      removed or changed since.</li>
-      <li><strong>Approximate position.</strong> The scene is on a UTM grid and the basemap on a web map
+      <li><strong>Not from the scene date</strong> The basemap is a mosaic of images from different dates, often
+      years apart from the satellite scene. Note that on the ground features may be different than than what is present 
+      on the scene acquisiton date</li>
+      <li><strong>Approximate position</strong> The scene is on a UTM grid and the basemap on a web map
       projection, so the scene outline (dashed) and your polygons can be offset by up to a few tens of
       metres, about one or two image pixels, mostly near the edges.</li>
-      <li><strong>Resolution varies.</strong> About 0.3&ndash;1 m in most places, coarser in some remote areas.
-      Zooming in past the available detail shows a "Map data not yet available" tile.</li>
-      <li><strong>Context only.</strong> Methane cannot be seen in it. Use it to identify surface features
+      <li><strong>Resolution varies</strong> About 0.3&ndash;1 m in most places, coarser in some remote areas.
+      Zooming in past the available detail shows a "Map data not yet available" tag.</li>
+      <li><strong>Context only</strong> Methane cannot be seen in it. Use it to identify surface features
       (pads, tanks, pits, roads, fields) that could explain a red Methane feature. You cannot draw on this view;
       your polygons are shown as outlines.</li>
     </ul>
-    <p>Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community. Tiles are displayed, not stored.</p>`,
+    <p>Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community.</p>`,
   cloudmask: `<h4>Cloud mask</h4>
-    <p>Pixels flagged as cloud or cloud shadow by the satellite product are light, clear pixels dark.</p>
-    <p><b>Sentinel-2:</b> Cloud Score+ (<code>cs_cdf</code> below 0.60, Google's recommended threshold).<br>
+    <p>Pixels flagged as cloud or cloud shadow are light colored, while clear pixels are dark.</p>
+    <p><b>Sentinel-2:</b> Cloud Score+ (<code>cs_cdf</code> below 0.60, GEE's recommended threshold).<br>
     <b>Landsat:</b> USGS CFMask <code>QA_PIXEL</code> bits 1&ndash;4 (dilated cloud, cirrus, cloud, cloud shadow).</p>
-    <p>Images with more than half of their pixels flagged are not shown for labeling. Tick <b>Cloud overlay</b>
-    to tint flagged pixels on every layer. Clouds and their shadows can create false Methane features.</p>`,
+    <p>Toggle <b>Cloud overlay</b>
+    to show the cloud mask on every layer. Note that clouds and their shadows can create false Methane features.</p>`,
 };
 
 const POLY_COLORS  = ['#ff453a','#30d158','#0a84ff','#ff9f0a','#bf5af2','#5ac8fa','#ff6b81','#4cd964'];
+const plumeOrder = () => [...new Set(polyPlume)];   // plume ids in order of first appearance
+const plumeColor = id => POLY_COLORS[plumeOrder().indexOf(id) % POLY_COLORS.length];
+const polyColor  = i  => plumeColor(polyPlume[i]);
 const CLOSE_RADIUS = 12;
 const ERASE_COLOR  = '#ff9f0a';   // eraser outline (orange)
 const MIN_DISPLAY_BOX = 320; // smallest image area (px); below this the page scrolls
@@ -1171,13 +1235,17 @@ let activeView     = 'rgb';
 let imageCache     = {};     // view → HTMLImageElement
 let completedPolys = [];     // [[{x,y},...], ...]  display coords
 let polyVisible    = [];     // parallel to completedPolys: true = drawn on canvas
+let polyPlume      = [];     // parallel to completedPolys: plume id (parts of one plume share it)
+let nextPlumeId    = 0;
+let addTarget      = null;   // plume id that new outlines are merged into (null = new plume)
+let sceneTimer     = null;   // {start, active, last}: time on the current scene (ms)
 let pressStart     = null;   // mousedown point while a freehand drag may start
 let freehandActive = false;  // true while drawing a freehand outline
 let suppressClick  = false;  // swallow the click that ends a freehand drag
 let snapToPixels   = true;   // replace closed polygons with their pixel-boundary outline
 let currentPoly    = [];
 let eraseMode      = false;  // outlines remove pixels from polygons instead of adding one
-let polyHistory    = [];     // snapshots of {polys, vis} before each change, for Undo
+let polyHistory    = [];     // snapshots of {polys, vis, ids} before each change, for Undo
 let mousePos       = {x: 0, y: 0};
 let noPlume        = false;
 let labelCount     = 0;
@@ -1307,11 +1375,33 @@ async function loadNextScene() {
     updateThumbnails();
     switchView(activeView);
     updateMap(data.clat, data.clon);
+    startSceneTimer();
   } catch (e) {
     alert('Failed to load scene: ' + e.message);
   } finally {
     hideLoading();
   }
+}
+
+// ── Time on scene ───────────────────────────────────────────────────────
+function startSceneTimer() {
+  const now = performance.now();
+  sceneTimer = {start: now, active: 0, last: now};
+}
+function tickSceneTimer() {
+  if (!sceneTimer) return;
+  const now = performance.now();
+  const popup = document.getElementById('cal-modal').classList.contains('visible')
+             || document.getElementById('instructions').classList.contains('visible');
+  if (document.visibilityState === 'visible' && !popup) sceneTimer.active += now - sceneTimer.last;
+  sceneTimer.last = now;
+}
+setInterval(tickSceneTimer, 500);
+document.addEventListener('visibilitychange', tickSceneTimer);
+function sceneTime() {
+  if (!sceneTimer) return {total: null, active: null};
+  tickSceneTimer();
+  return {total: (performance.now() - sceneTimer.start) / 1000, active: sceneTimer.active / 1000};
 }
 
 function formatInstr(key) {
@@ -1382,15 +1472,60 @@ function updateThumbnails() {
     if (item) {
       item.classList.toggle('active', view === activeView);
       if (view === 'cloudmask') item.style.display = imageCache[view] ? '' : 'none';
+      if (view === activeView) {   // keep the active preview in view (scroll the strip only, not the page)
+        const strip = document.getElementById('thumb-strip');
+        const s = strip.getBoundingClientRect(), r = item.getBoundingClientRect();
+        if (r.top < s.top) strip.scrollTop -= s.top - r.top + 6;
+        else if (r.bottom > s.bottom) strip.scrollTop += r.bottom - s.bottom + 6;
+      }
     }
   });
+  ['swir1', 'swir2'].forEach(v => { document.getElementById(`thumb-label-${v}`).textContent = swirBand(v); });
 }
+
+// Every preview mirrors the visible polygons and any reference outline, as an SVG over the image.
+// Polygons are in canvas display coordinates, so the SVG's viewBox is the canvas size.
+let thumbOvSig = '';
+function updateThumbOverlays() {
+  const W = canvas.width, H = canvas.height;
+  const pts = ring => ring.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  let svg = '';
+  completedPolys.forEach((poly, i) => {
+    if (!polyVisible[i] || poly.length < 3) return;
+    const c = polyColor(i);
+    svg += `<polygon points="${pts(poly.map(p => [p.x, p.y]))}" fill="${c}40" stroke="${c}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  });
+  if (calFeedback && calFeedback.outlines && currentScene) {
+    const sc = W / currentScene.orig_width;
+    calFeedback.outlines.forEach(o => {
+      if (o.ring.length < 3) return;
+      svg += `<polygon points="${pts(o.ring.map(p => [p[0] * sc, p[1] * sc]))}" fill="none" stroke="#ffd60a" stroke-width="1.5" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`;
+    });
+  }
+  const sig = `${W}x${H}|${svg}`;
+  if (sig === thumbOvSig) return;   // redraw runs on every mouse move: only touch the DOM on changes
+  thumbOvSig = sig;
+  document.querySelectorAll('.thumb-ov').forEach(el => {
+    el.setAttribute('viewBox', `0 0 ${W || 1} ${H || 1}`);
+    el.innerHTML = svg;
+  });
+}
+// Wrap each preview image in a frame with an (empty) overlay
+document.querySelectorAll('.thumb-img').forEach(img => {
+  const frame = document.createElement('div');
+  frame.className = 'thumb-frame';
+  img.replaceWith(frame);
+  frame.appendChild(img);
+  frame.insertAdjacentHTML('beforeend',
+    '<svg class="thumb-ov" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg>');
+});
 
 // ── View switching ──────────────────────────────────────────────────────
 function switchView(view) {
   if (view !== 'hires' && !imageCache[view]) return;
   activeView = view;
-  document.getElementById('view-hint').textContent = VIEW_HINTS[view] || '';
+  const hint = VIEW_HINTS[view];
+  document.getElementById('view-hint').textContent = (typeof hint === 'function' ? hint() : hint) || '';
   if (!document.getElementById('layer-info').hidden) showLayerInfo();
   if (view === 'hires') showHiresMap(); else hideHiresMap();
   updateThumbnails();
@@ -1425,6 +1560,7 @@ function toggleCloudOverlay(on) {
 }
 
 function redraw() {
+  updateThumbOverlays();
   if (activeView === 'hires') { drawHiresOverlays(); return; }
   if (!imageCache[activeView]) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1437,7 +1573,7 @@ function redraw() {
   // Completed polygons
   completedPolys.forEach((poly, i) => {
     if (!polyVisible[i]) return;
-    const color = POLY_COLORS[i % POLY_COLORS.length];
+    const color = polyColor(i);
     ctx.beginPath();
     ctx.moveTo(poly[0].x, poly[0].y);
     poly.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
@@ -1475,7 +1611,7 @@ function redraw() {
   }
 
   // In-progress freehand outline (eraser outlines are orange and shaded)
-  const drawCol = eraseMode ? ERASE_COLOR : '#ffffff';
+  const drawCol = eraseMode ? ERASE_COLOR : addTarget !== null ? plumeColor(addTarget) : '#ffffff';
   if (freehandActive && currentPoly.length > 1) {
     ctx.beginPath();
     ctx.moveTo(currentPoly[0].x, currentPoly[0].y);
@@ -1611,7 +1747,10 @@ canvas.addEventListener('dblclick', e => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { currentPoly = []; freehandActive = false; pressStart = null; redraw(); }
+  if (e.key === 'Escape') {
+    if (!currentPoly.length && addTarget !== null) setAddTarget(null);
+    currentPoly = []; freehandActive = false; pressStart = null; redraw();
+  }
   if ((e.key === 'h' || e.key === 'H') && currentScene
       && !e.target.matches('input, textarea, select')) toggleAllPolys();
   if ((e.key === 'e' || e.key === 'E') && currentScene
@@ -1725,16 +1864,51 @@ function snapPolygonToPixels(poly) {
 function closePoly() {
   if (currentPoly.length < 3) { currentPoly = []; redraw(); return; }
   if (eraseMode) { eraseWith(currentPoly); return; }
+  if (addTarget !== null && polyPlume.includes(addTarget)) { mergeInto(addTarget, currentPoly); return; }
   saveHistory();
   const polys = snapToPixels ? snapPolygonToPixels(currentPoly) : [[...currentPoly]];
-  polys.forEach(p => { completedPolys.push(p); polyVisible.push(true); });
+  const id = nextPlumeId++;
+  polys.forEach(p => { completedPolys.push(p); polyVisible.push(true); polyPlume.push(id); });
   currentPoly = [];
   updatePolyList();
   redraw();
 }
 
 function saveHistory() {
-  polyHistory.push({polys: completedPolys.map(p => p.map(q => ({x: q.x, y: q.y}))), vis: [...polyVisible]});
+  polyHistory.push({polys: completedPolys.map(p => p.map(q => ({x: q.x, y: q.y}))), vis: [...polyVisible],
+                    ids: [...polyPlume]});
+}
+
+// ── Add to an existing plume ────────────────────────────────────────────
+// With a plume selected (+ in the polygon list), each new outline is merged into that plume's
+// pixels: overlapping or touching parts become one outline, separate parts stay parts of the
+// same plume (same colour, one entry, submitted with the same plume id).
+function setAddTarget(id) {
+  addTarget = (id === addTarget) ? null : id;
+  if (addTarget !== null && eraseMode) setEraseMode(false);
+  currentPoly = []; freehandActive = false; pressStart = null;
+  updatePolyList();
+  redraw();
+}
+
+function mergeInto(id, shape) {
+  currentPoly = [];
+  saveHistory();
+  const m = polyMask(shape);
+  const at = polyPlume.indexOf(id);   // merged parts go where the plume was in the list
+  const polys = [], vis = [], ids = [];
+  completedPolys.forEach((poly, i) => {
+    if (polyPlume[i] === id) polyMask(poly).forEach((v, k) => { if (v) m[k] = 1; });
+    else { polys.push(poly); vis.push(polyVisible[i]); ids.push(polyPlume[i]); }
+  });
+  const parts = maskOutlines(m);      // a hole enclosed by the merge is filled
+  polys.splice(at, 0, ...parts);
+  vis.splice(at, 0, ...parts.map(() => true));
+  ids.splice(at, 0, ...parts.map(() => id));
+  completedPolys = polys; polyVisible = vis; polyPlume = ids;
+  noPlume = false; updateNoPlumeBtn();
+  updatePolyList();
+  redraw();
 }
 
 // ── Eraser ──────────────────────────────────────────────────────────────
@@ -1744,6 +1918,7 @@ function saveHistory() {
 // holes, so an erase that would leave a hole inside a polygon is refused.
 function setEraseMode(on) {
   eraseMode = on;
+  if (on) addTarget = null;
   currentPoly = []; freehandActive = false; pressStart = null;
   const btn = document.getElementById('erase-btn');
   btn.classList.toggle('active', on);
@@ -1756,10 +1931,10 @@ function eraseWith(shape) {
   currentPoly = [];
   const cut = polyMask(shape);
   const count = m => m.reduce((a, v) => a + v, 0);
-  const polys = [], vis = [];
+  const polys = [], vis = [], ids = [];
   let changed = false, holes = false;
   completedPolys.forEach((poly, i) => {
-    const keep = () => { polys.push(poly); vis.push(polyVisible[i]); };
+    const keep = () => { polys.push(poly); vis.push(polyVisible[i]); ids.push(polyPlume[i]); };
     if (!polyVisible[i]) return keep();   // hidden polygons are left alone
     const m = polyMask(poly);
     let hit = false;
@@ -1770,12 +1945,13 @@ function eraseWith(shape) {
     parts.forEach(p => polyMask(p).forEach((v, k) => { if (v) back[k] = 1; }));
     if (count(back) !== count(m)) { holes = true; return keep(); }
     changed = true;
-    parts.forEach(p => { polys.push(p); vis.push(true); });
+    parts.forEach(p => { polys.push(p); vis.push(true); ids.push(polyPlume[i]); });   // pieces stay one plume
   });
   if (changed) {
     saveHistory();
     completedPolys = polys;
     polyVisible    = vis;
+    polyPlume      = ids;
     updatePolyList();
   }
   if (holes) showCanvasMsg('Can\'t erase a hole inside a polygon.\nErase from the polygon\'s edge instead.');
@@ -1785,22 +1961,29 @@ function eraseWith(shape) {
 
 function undoLast() {
   if (currentPoly.length > 0)  { currentPoly = []; }
-  else if (polyHistory.length) { const h = polyHistory.pop(); completedPolys = h.polys; polyVisible = h.vis; }
+  else if (polyHistory.length) {
+    const h = polyHistory.pop(); completedPolys = h.polys; polyVisible = h.vis; polyPlume = h.ids;
+  }
   updatePolyList();
   redraw();
 }
 
-function deletePolygon(idx) {
+// Delete / hide act on a whole plume (all its parts)
+function deletePlume(id) {
   saveHistory();
-  completedPolys.splice(idx, 1);
-  polyVisible.splice(idx, 1);
+  const keep = polyPlume.map(p => p !== id);
+  completedPolys = completedPolys.filter((_, i) => keep[i]);
+  polyVisible    = polyVisible.filter((_, i) => keep[i]);
+  polyPlume      = polyPlume.filter((_, i) => keep[i]);
+  if (addTarget === id) addTarget = null;
   updatePolyList();
   redraw();
 }
 
 // Hidden polygons are only hidden from view; they are still submitted.
-function togglePolyVisible(idx) {
-  polyVisible[idx] = !polyVisible[idx];
+function togglePlumeVisible(id) {
+  const show = !polyPlume.some((p, i) => p === id && polyVisible[i]);
+  polyVisible = polyVisible.map((v, i) => polyPlume[i] === id ? show : v);
   updatePolyList();
   redraw();
 }
@@ -1817,7 +2000,9 @@ function updatePolyList() {
   const list    = document.getElementById('polygon-list');
   const empty   = document.getElementById('empty-poly-msg');
   const undoBtn = document.getElementById('btn-undo');
-  document.getElementById('poly-count').textContent = `(${completedPolys.length})`;
+  if (addTarget !== null && !polyPlume.includes(addTarget)) addTarget = null;   // e.g. undone
+  canvas.classList.toggle('adding', addTarget !== null);
+  document.getElementById('poly-count').textContent = `(${plumeOrder().length})`;
   undoBtn.disabled = polyHistory.length === 0 && currentPoly.length === 0;
   const toggleAll = document.getElementById('poly-toggle-all');
   toggleAll.style.display = completedPolys.length ? '' : 'none';
@@ -1829,16 +2014,22 @@ function updatePolyList() {
     empty.style.display = '';
   } else {
     empty.style.display = 'none';
-    completedPolys.forEach((poly, i) => {
-      const color = POLY_COLORS[i % POLY_COLORS.length];
+    plumeOrder().forEach((id, n) => {
+      const idx   = polyPlume.map((p, i) => p === id ? i : -1).filter(i => i >= 0);
+      const shown = idx.some(i => polyVisible[i]);
+      const pts   = idx.reduce((a, i) => a + completedPolys[i].length, 0);
+      const adding = addTarget === id;
       const item  = document.createElement('div');
-      item.className = 'polygon-item' + (polyVisible[i] ? '' : ' hidden-poly');
+      item.className = 'polygon-item' + (shown ? '' : ' hidden-poly') + (adding ? ' adding' : '');
       item.innerHTML = `
-        <span class="poly-eye" onclick="togglePolyVisible(${i})"
-              title="${polyVisible[i] ? 'Hide' : 'Show'} polygon">${polyVisible[i] ? '👁' : '◌'}</span>
-        <div class="poly-swatch" style="background:${color}"></div>
-        <span class="poly-label">Polygon ${i + 1} (${poly.length} pts)</span>
-        <span class="poly-del" onclick="deletePolygon(${i})" title="Delete">×</span>`;
+        <span class="poly-eye" onclick="togglePlumeVisible(${id})"
+              title="${shown ? 'Hide' : 'Show'} polygon">${shown ? '👁' : '◌'}</span>
+        <div class="poly-swatch" style="background:${plumeColor(id)}"></div>
+        <span class="poly-label">Polygon ${n + 1} (${idx.length > 1 ? idx.length + ' parts, ' : ''}${pts} pts)${
+          adding ? '<br><span class="poly-adding">Adding: draw more outlines (Esc to stop)</span>' : ''}</span>
+        <span class="poly-add${adding ? ' active' : ''}" onclick="setAddTarget(${id})"
+              title="${adding ? 'Stop adding to this polygon' : 'Add to this polygon: outlines you draw next are merged into it'}">+</span>
+        <span class="poly-del" onclick="deletePlume(${id})" title="Delete">×</span>`;
       list.appendChild(item);
     });
   }
@@ -1847,7 +2038,10 @@ function updatePolyList() {
 // ── No-plume toggle ─────────────────────────────────────────────────────
 function toggleNoPlume() {
   noPlume = !noPlume;
-  if (noPlume) { completedPolys = []; polyVisible = []; currentPoly = []; polyHistory = []; updatePolyList(); redraw(); }
+  if (noPlume) {
+    completedPolys = []; polyVisible = []; polyPlume = []; currentPoly = []; polyHistory = []; addTarget = null;
+    updatePolyList(); redraw();
+  }
   updateNoPlumeBtn();
 }
 function updateNoPlumeBtn() {
@@ -1872,6 +2066,8 @@ async function submitLabel() {
   }
   const scale    = currentScene.orig_width ? canvas.width / currentScene.orig_width : 4;
   const polysOrig = completedPolys.map(poly => poly.map(p => [p.x / scale, p.y / scale]));
+  const order     = plumeOrder();
+  const t         = sceneTime();
 
   showLoading('Saving label…');
   try {
@@ -1883,6 +2079,9 @@ async function submitLabel() {
         scene_id: currentScene.scene_id,
         polygons: polysOrig,
         no_plume: noPlume,
+        plume_ids: polyPlume.map(id => order.indexOf(id)),   // 0, 1, ... in list order
+        time_spent_s: t.total,
+        active_s:     t.active,
       }),
     });
     if (!res.ok) throw new Error(await res.text());
@@ -1969,7 +2168,7 @@ function drawHiresOverlays() {
   completedPolys.forEach((poly, i) => {
     if (!polyVisible[i]) return;
     L.polygon(poly.map(displayToLatLng), {
-      color: POLY_COLORS[i % POLY_COLORS.length], weight: 2, fillOpacity: 0.12, interactive: false,
+      color: polyColor(i), weight: 2, fillOpacity: 0.12, interactive: false,
     }).addTo(hiresLayer);
   });
 }
@@ -2047,7 +2246,8 @@ function closeInstructions() {
 // ── Helpers ─────────────────────────────────────────────────────────────
 function resetDrawingState() {
   clearFeedback();
-  completedPolys = []; polyVisible = []; currentPoly = []; polyHistory = []; noPlume = false;
+  completedPolys = []; polyVisible = []; polyPlume = []; currentPoly = []; polyHistory = []; noPlume = false;
+  addTarget = null;
   if (eraseMode) setEraseMode(false);   // each scene starts in drawing mode
   updatePolyList(); updateNoPlumeBtn();
 }

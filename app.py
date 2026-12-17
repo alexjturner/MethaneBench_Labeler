@@ -19,9 +19,11 @@ Environment variables:
     CALIBRATION_KEY  - answer key for training / test mode (default: <calibration file stem>_key.json
                        next to CALIBRATION_FILE; written by data_processing/build_calibration_key.py).
                        Without it calibration scenes are served as before, with no feedback or scoring.
+    SCENE_METRICS_FILE - per-scene quality metrics stored with each label (default:
+                       ./lists/scene_metrics.csv, from data_processing/build_scene_metrics.py)
 """
 
-import io, json, base64, sqlite3, random, os, warnings
+import csv, io, json, base64, sqlite3, random, os, warnings
 from collections import OrderedDict
 from pathlib import Path
 from datetime import datetime
@@ -63,6 +65,8 @@ SITE_CACHE_MB      = float(os.environ.get("SITE_CACHE_MB", "2000"))
 INDEX_CACHE        = Path(os.environ.get("INDEX_CACHE", "imagery_index_cache.json"))
 INDEX_CACHE_VERSION = 1
 VERBOSE_LOAD       = os.environ.get("VERBOSE_LOAD", "0") == "1"   # print every indexed file
+# Per-scene quality metrics (data_processing/build_scene_metrics.py), stored with each label
+SCENE_METRICS_FILE = Path(os.environ.get("SCENE_METRICS_FILE", "lists/scene_metrics.csv"))
 
 # ΔdR (multi-date methane layer): this acquisition's dR minus the per-pixel median
 # dR of the site's other cloud-free acquisitions (any year), minus the scene median
@@ -93,6 +97,7 @@ _site_cache_bytes = 0
 cal_key:     dict = {}    # calibration scene tuple → answer-key entry (training / test mode)
 cal_key_meta: dict = {}   # {"n_train": int, "n_total": int}
 invalid_ids: set  = set() # scene_ids never served (too many invalid or cloudy pixels)
+scene_metrics: dict = {}  # (instr, file name, acq_idx) → quality metrics (SCENE_METRICS_FILE)
 
 
 def _dkey(instr: str, clat: float, clon: float) -> str:
@@ -245,6 +250,29 @@ def load_all_data():
           f"(excluded {len(invalid_ids)} with >{MAX_INVALID_FRAC:.0%} invalid pixels "
           f"or >{MAX_CLOUD_FRAC:.0%} cloud)")
     _load_calibration_scenes()
+
+
+def _load_scene_metrics():
+    """Read SCENE_METRICS_FILE: numbers as floats (blank / nan as None), the rest as text."""
+    if not SCENE_METRICS_FILE.exists():
+        print(f"  [warn] no scene metrics file {SCENE_METRICS_FILE}: labels are stored without metrics")
+        return
+    def val(v):
+        try:
+            f = float(v)
+            return f if np.isfinite(f) else None
+        except ValueError:
+            return v or None
+    with open(SCENE_METRICS_FILE, newline="") as f:
+        for r in csv.DictReader(f):
+            key = (r.pop("instr"), r.pop("file"), int(r.pop("acq")))
+            scene_metrics[key] = {k: val(v) for k, v in r.items()}
+    print(f"  Scene metrics: {len(scene_metrics)} scenes from {SCENE_METRICS_FILE}")
+
+
+def _metrics_for(sid: int):
+    instr, clat, clon, acq_idx = scene_by_id[sid]
+    return scene_metrics.get((instr, site_meta[_dkey(instr, clat, clon)]["path"].name, acq_idx))
 
 
 def _read_scene_list(path: Path, label: str) -> list:
@@ -450,6 +478,23 @@ def _get_band_data(instr: str, clat: float, clon: float, acq_idx: int, view: str
             data = np.zeros_like(dr)
         return data, "RdBu_r", -3.0, 3.0
 
+    elif view in ("swir1", "swir2"):
+        # Single SWIR band (S2 B11/B12, L8/9 B6/B7, L4/5 B5/B7) as greyscale reflectance, 2nd-98th
+        # percentile of this scene, the same stretch as each RGB band
+        data  = swir1 if view == "swir1" else swir2
+        valid = data[np.isfinite(data)]
+        if len(valid):
+            vmin, vmax = (float(x) for x in np.percentile(valid, [2, 98]))
+        else:
+            vmin, vmax = 0.0, 0.5
+        return data, "gray", vmin, max(vmax, vmin + 1e-3)
+
+    elif view == "albedo":
+        # Broadband shortwave albedo from TOA reflectance (Liang 2001, Landsat TM/ETM+ coefficients;
+        # Sentinel-2 and Landsat 4/5 are already normalised to OLI). Fixed range so scenes compare.
+        data = (0.356 * blue + 0.130 * red + 0.373 * nir + 0.085 * swir1 + 0.072 * swir2 - 0.0018)
+        return data, "cividis", 0.0, 0.5
+
     elif view == "cloud":
         brightness = (blue + green + red) / 3.0
         data       = np.clip(brightness / 0.40, 0, 1)
@@ -484,7 +529,7 @@ def render_all_views(instr: str, clat: float, clon: float, acq_idx: int):
     )
 
     # All colormapped views via shared helper
-    vnames = ["zscore", "ndvi"]
+    vnames = ["zscore", "swir1", "swir2", "albedo", "ndvi"]
     if d.get("cloud_mask") is not None:
         vnames.append("cloudmask")
     for vname in vnames:
@@ -574,6 +619,10 @@ def _init_db():
             no_plume       INTEGER,
             is_calibration INTEGER,
             created_at     TEXT,
+            plume_ids      TEXT,     -- JSON, parallel to polygons: polygons with the same id are one plume
+            time_spent_s   REAL,     -- scene shown -> submitted (wall clock)
+            active_s       REAL,     -- of that, tab visible and no popup open
+            scene_metrics  TEXT,     -- JSON snapshot of the scene's row in SCENE_METRICS_FILE
             FOREIGN KEY (user_id) REFERENCES users(id)
         );
         CREATE TABLE IF NOT EXISTS calibration_scores (
@@ -590,6 +639,12 @@ def _init_db():
             created_at TEXT
         );
     """)
+    # Databases made before these columns existed
+    have = {r["name"] for r in conn.execute("PRAGMA table_info(labels)")}
+    for col, typ in (("plume_ids", "TEXT"), ("time_spent_s", "REAL"), ("active_s", "REAL"),
+                     ("scene_metrics", "TEXT")):
+        if col not in have:
+            conn.execute(f"ALTER TABLE labels ADD COLUMN {col} {typ}")
     conn.commit()
     conn.close()
 
@@ -603,6 +658,7 @@ app = FastAPI(title="Methane Plume Labeler")
 async def startup():
     print(f"Loading imagery from: {IMAGERY_PATH.resolve()}")
     load_all_data()
+    _load_scene_metrics()
     _init_db()
     print("Ready.")
 
@@ -620,6 +676,9 @@ class LabelSubmit(BaseModel):
     scene_id: int
     polygons: List[List[List[float]]]   # list of polygons; each polygon is [[x,y], ...]
     no_plume: bool                      # True if user explicitly sees no plume
+    plume_ids: Optional[List[int]] = None   # parallel to polygons: same id = parts of one plume
+    time_spent_s: Optional[float] = None    # scene shown -> submit, seconds
+    active_s:     Optional[float] = None    # of that, with the tab visible and no popup open
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -687,16 +746,23 @@ async def submit_label(body: LabelSubmit):
     month  = int(d["months"][acq_idx])
     day    = int(d["days"][acq_idx])
     is_cal = int(scene_by_id[body.scene_id] in cal_set)
+    plume_ids = body.plume_ids if body.plume_ids and len(body.plume_ids) == len(body.polygons) else None
+    secs = lambda v: round(min(max(float(v), 0.0), 86400.0), 2) if v is not None and np.isfinite(v) else None
+    metrics = _metrics_for(body.scene_id)
 
     conn = _get_db()
     conn.execute(
         """INSERT INTO labels
            (user_id, scene_id, instrument, clat, clon, acq_idx,
-            year, month, day, polygons, no_plume, is_calibration, created_at)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            year, month, day, polygons, no_plume, is_calibration, created_at,
+            plume_ids, time_spent_s, active_s, scene_metrics)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (body.user_id, body.scene_id, instr, clat, clon, acq_idx,
          year, month, day, json.dumps(body.polygons),
-         int(body.no_plume), is_cal, datetime.utcnow().isoformat()),
+         int(body.no_plume), is_cal, datetime.utcnow().isoformat(),
+         json.dumps(plume_ids) if plume_ids is not None else None,
+         secs(body.time_spent_s), secs(body.active_s),
+         json.dumps(metrics) if metrics is not None else None),
     )
     conn.commit()
     out = {"success": True}
@@ -780,7 +846,7 @@ async def calibration_review(user_id: str = Query(...), phase: str = Query("test
     return {"phase": phase, "items": items}
 
 
-_PNG_VIEWS = {"zscore", "ndvi", "cloudmask"}
+_PNG_VIEWS = {"zscore", "swir1", "swir2", "albedo", "ndvi", "cloudmask"}
 
 @app.get("/api/scene/{scene_id}/view/{view}.png", include_in_schema=False)
 async def scene_view_png(scene_id: int, view: str):

@@ -15,6 +15,8 @@ Users are presented with satellite scenes one at a time and asked to draw polygo
 - **RGB** — true-colour composite (percentile-stretched)
 - **Methane** — methane signal: the differential ratio dR = (SWIR1 − SWIR2) / (SWIR1 + SWIR2) as a per-pixel z-score against the site's other acquisitions from the same year (all years if fewer than 5), leaving out their cloudy pixels; fixed ±3 colour range
 - **Hi-res** — Esri World Imagery basemap of the scene area (live, context only; not from the scene date)
+- **SWIR1 / SWIR2** — the two SWIR bands on their own, greyscale (Sentinel-2 B11/B12, Landsat 8/9 B6/B7, Landsat 4/5 B5/B7); methane darkens SWIR2 but not SWIR1
+- **Albedo** — broadband shortwave albedo from TOA reflectance (Liang 2001), fixed 0–0.5 range; dark surfaces mean noisier Methane values
 - **NDVI** — vegetation index for context
 - **Mask** — cloud / cloud-shadow mask from the satellite product (Cloud Score+ for Sentinel-2, QA_PIXEL for Landsat); can also be overlaid on any view
 
@@ -71,6 +73,7 @@ All configuration is via environment variables:
 | `SITE_CACHE_MB` | `2000` | Memory for pixel arrays. Each site's file is read when one of its scenes is first served and dropped least-recently-used first |
 | `INDEX_CACHE` | `./imagery_index_cache.json` | Startup index of every file (dates, shape, invalid / cloud fractions). A restart only rescans new or changed files |
 | `VERBOSE_LOAD` | `0` | `1` prints every indexed file at startup (otherwise only files with excluded scenes) |
+| `SCENE_METRICS_FILE` | `./lists/scene_metrics.csv` | Per-scene quality metrics (`data_processing/build_scene_metrics.py`), saved with each label |
 
 ## Imagery format
 

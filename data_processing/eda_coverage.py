@@ -21,6 +21,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
 
 REPO = Path(__file__).resolve().parent.parent
 PLOTS = Path("/home/disk/hermes00/hikarim/MethaneBench_Labeler/plots/eda_coverage")
@@ -83,10 +87,6 @@ def main():
         cats = order or sorted(set(c_in) | set(c_out), key=lambda k: -(c_in[k] + c_out[k]))
         return cats, [c_in[k] for k in cats], [c_out[k] for k in cats]
 
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from matplotlib.patches import Patch
     plt.rcParams.update({"font.family": "DejaVu Sans", "text.color": INK})
 
     fig = plt.figure(figsize=(17, 11.5), facecolor=SURFACE)
