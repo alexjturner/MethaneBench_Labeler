@@ -51,7 +51,7 @@ from pydantic import BaseModel
 
 IMAGERY_PATH       = Path(os.environ.get("IMAGERY_PATH", "imagery"))
 DB_PATH            = Path(os.environ.get("DB_PATH", "labels.db"))
-CALIBRATION_FILE   = Path(os.environ.get("CALIBRATION_FILE", "calibration_scenes.txt"))
+CALIBRATION_FILE   = Path(os.environ.get("CALIBRATION_FILE", "lists/calibration.txt"))
 CALIBRATION_KEY    = Path(os.environ.get("CALIBRATION_KEY",
                                          str(CALIBRATION_FILE.with_name(CALIBRATION_FILE.stem + "_key.json"))))
 MAX_INVALID_FRAC   = float(os.environ.get("MAX_INVALID_FRAC", "0.5"))
@@ -84,7 +84,7 @@ INSTRUMENTS = {
 
 # ── Global data store ─────────────────────────────────────────────────────────
 
-cal_scenes:  list = []    # calibration scenes in order (from calibration_scenes.txt)
+cal_scenes:  list = []    # calibration scenes in order (from CALIBRATION_FILE)
 cal_set:     set  = set() # same as a set for O(1) lookup
 serve_ids = None            # scene ids from SCENES_FILE, or None to serve every loaded scene
 scene_index: list = []    # [(instr, clat, clon, acq_idx), ...]  shuffled w/ seed 42
@@ -365,7 +365,7 @@ def _score_calibration(e: dict, polygons: list, no_plume: bool) -> dict:
 
 
 def _load_calibration_scenes():
-    """Read calibration_scenes.txt (fall back to first 10 shuffled scenes) and SCENES_FILE."""
+    """Read CALIBRATION_FILE (fall back to first 10 shuffled scenes) and SCENES_FILE."""
     global cal_scenes, cal_set, serve_ids
     if CALIBRATION_FILE.exists():
         cal_scenes = _read_scene_list(CALIBRATION_FILE, "Calibration")
