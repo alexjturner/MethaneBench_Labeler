@@ -276,6 +276,21 @@ main {
 .review-card .rc-meta { color: var(--muted); font-size: 11px; margin-bottom: 4px; }
 .review-card .rc-expl { color: var(--muted); margin-top: 4px; }
 .review-empty { color: var(--muted); font-size: 13px; padding: 20px 0; }
+.review-card canvas { cursor: zoom-in; }
+/* Enlarged review scene, over the results popup */
+#rv-zoom { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 2100;
+           align-items: center; justify-content: center; padding: 20px; }
+#rv-zoom.visible { display: flex; }
+#rv-zoom .zoom-card { background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+                      padding: 14px; display: flex; flex-direction: column; gap: 8px;
+                      max-width: calc(100vw - 40px); max-height: calc(100vh - 40px); }
+#rv-zoom canvas { display: block; width: min(calc(100vh - 230px), calc(100vw - 80px), 900px); aspect-ratio: 1 / 1;
+                  background: #2a2a2c; image-rendering: pixelated; }
+#rv-zoom .zoom-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+#rv-zoom .zoom-bar .spacer { flex: 1; }
+#rv-zoom .zoom-head { font-weight: 700; color: var(--text); font-size: 13px; }
+#rv-zoom .zoom-expl { color: var(--muted); font-size: 12px; line-height: 1.45; max-width: 900px; }
+#rv-zoom .btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 
 /* Main image + thumb strip */
 .image-area {
@@ -746,6 +761,7 @@ footer .footer-sep { color: var(--border); }
   cursor: pointer;
 }
 .header-link:hover { border-color: var(--muted); }
+.header-link[hidden] { display: none; }
 
 /* ── Done screen ──────────────────────────────────────────────────────── */
 #done {
@@ -853,6 +869,7 @@ footer .footer-sep { color: var(--border); }
     <div class="header-spacer"></div>
     <div class="header-stat">Labeled: <strong id="hdr-count">0</strong></div>
     <div class="header-stat">Scenes: <strong id="hdr-total">—</strong></div>
+    <button class="header-link" id="results-btn" onclick="showCalSummary({reopen: true})" hidden>Test results</button>
     <button class="header-link" onclick="showInstructions()">Instructions</button>
     <div class="user-badge">Logged in as <span id="hdr-user"></span></div>
   </header>
@@ -892,8 +909,8 @@ footer .footer-sep { color: var(--border); }
             <span class="thumb-label">RGB</span>
           </div>
           <div class="thumb-item" data-view="zscore" onclick="switchView('zscore')">
-            <img class="thumb-img" id="thumb-zscore" alt="Methane">
-            <span class="thumb-label">Methane</span>
+            <img class="thumb-img" id="thumb-zscore" alt="methane">
+            <span class="thumb-label">methane</span>
           </div>
           <div class="thumb-item" data-view="swir1" onclick="switchView('swir1')">
             <img class="thumb-img" id="thumb-swir1" alt="SWIR1 band">
@@ -1010,6 +1027,22 @@ footer .footer-sep { color: var(--border); }
     </div>
   </div>
 </div>
+<div id="rv-zoom" role="dialog" aria-modal="true" aria-label="Enlarged test scene" onclick="if (event.target === this) closeReviewZoom()">
+  <div class="zoom-card">
+    <div class="zoom-bar">
+      <span class="zoom-head" id="rv-zoom-head"></span><span class="spacer"></span>
+      <button class="btn btn-ghost on" id="rv-zoom-zscore" onclick="setReviewZoomView('zscore')">methane</button>
+      <button class="btn btn-ghost" id="rv-zoom-rgb" onclick="setReviewZoomView('rgb')">RGB</button>
+      <button class="btn btn-ghost" onclick="stepReviewZoom(-1)" aria-label="Previous scene">&larr;</button>
+      <button class="btn btn-ghost" onclick="stepReviewZoom(1)" aria-label="Next scene">&rarr;</button>
+      <button class="btn btn-ghost" onclick="closeReviewZoom()" aria-label="Close">&times;</button>
+    </div>
+    <canvas id="rv-zoom-canvas"></canvas>
+    <div class="zoom-bar"><span class="review-key" style="margin:0"><span class="ref"></span>Reference outline<span class="mine"></span>Your outline</span>
+      <span class="spacer"></span><span id="rv-zoom-meta"></span></div>
+    <div class="zoom-expl" id="rv-zoom-expl"></div>
+  </div>
+</div>
 
 <!-- ── Instructions ─────────────────────────────────────────────────────── -->
 <div id="instructions">
@@ -1026,25 +1059,13 @@ footer .footer-sep { color: var(--border); }
     </ul>
 
     <h3>The image views</h3>
-    <p>Click the thumbnails to the right of the main image to switch views. Your polygon stays in place when you switch layers, and are also shwon on the thumbnails. Scroll the thumbnail strip to see all the views.</p>
+    <p>Click the thumbnails to the right of the main image to switch views. Your polygons stay in place when you switch layers and are also shown on the thumbnails. Scroll the thumbnail strip to see all the views.</p>
     <table class="view-table">
       <tr><td>RGB</td><td>True-colour image.</td></tr>
-      <tr><td>Methane</td><td>Methane signal: how unusual this image's shortwave-infrared band ratio (dR) is compared with the same place on other dates that year. Higher index values (red) mean a potentially a higher methane concentration. New changes on the ground (new pads, ponds, wet soil, crops, cloud shadows) can also have a higher dR; compare plume shapes with other layers to confirm if it is a plume or not.</td></tr>
-      <tr><td>NDVI</td><td>Vegetation index (light grey = bare ground, green = vegetation). Use it to check whether a red Methane feature just follows a field or other vegetation edge.</td></tr>
+      <tr><td>methane</td><td>methane signal: how unusual this image's shortwave-infrared band ratio (dR) is compared with the same place on other dates that year. Higher index values (red) mean a potentially higher methane concentration. New changes on the ground (new pads, ponds, wet soil, crops, cloud shadows) can also have a higher dR; compare plume shapes with other layers to confirm if it is a plume or not.</td></tr>
+      <tr><td>NDVI</td><td>Vegetation index (light grey = bare ground, green = vegetation). Use it to check whether a red methane feature just follows a field or other vegetation edge.</td></tr>
       <tr><td>Hi-res</td><td>High-resolution basemap (Esri World Imagery) of the same area, for identifying surface features. Scroll to zoom and drag to pan. Please keep in mind the following:
-    <ul>
-      <li><strong>Not from the scene date</strong> The basemap is a mosaic of images from different dates, often
-      years apart from the satellite scene. Pads, ponds, roads and other facilities may have been built,
-      removed or changed since.</li>
-      <li><strong>Approximate position</strong> The scene is on a UTM grid and the basemap on a web map
-      projection, so the scene outline (dashed) and your polygons can be offset by up to a few tens of
-      metres, about one or two image pixels, mostly near the edges.</li>
-      <li><strong>Resolution varies</strong> About 0.3&ndash;1 m in most places, coarser in some remote areas.
-      Zooming in past the available detail shows a "Map data not yet available" tag.</li>
-      <li><strong>Context only</strong> Use this layer to identify surface features
-      (pads, tanks, pits, roads, fields) that could explain a potential Methane feature. You cannot draw on this view;
-      your polygons are shown as outlines.</li>
-    </ul></td></tr>
+    <ul id="instr-hires-notes"></ul></td></tr>
       <tr><td>Clouds</td><td>Cloud mask from the satellite product, shown only when available. Light areas are flagged as cloud or cloud shadow. Tick <strong>Cloud overlay</strong> above the image to show the cloud mask on all layers.</td></tr>
     </table>
     <p>Click the <strong>&#9432;</strong> button under the image to see how the current layer is calculated.</p>
@@ -1054,7 +1075,7 @@ footer .footer-sep { color: var(--border); }
       <li><strong>Click</strong> on the image to place each corner of the polygon, or <strong>click and drag</strong> to trace the plume outline freehand. Releasing the mouse closes a freehand outline. Each finished outline is redrawn along the edges of the image pixels it covers.</li>
       <li><strong>Double-click</strong>, or click the first corner again, to close the polygon.</li>
       <li>Draw a <strong>separate polygon for each plume</strong> if there is more than one.</li>
-      <li>To <strong>extend a polygon</strong>, click <strong>+</strong> next to the polygon you wish to add to in the polygon list. Then draw the extension area. The additional area does not necessarily have to touch the existing polygon (i.e. a plume signature can be disrupted by a clopud). Click <strong>+</strong> again or press <span class="key">Esc</span> to go back to drawing new polygons.</li>
+      <li>To <strong>extend a polygon</strong>, click <strong>+</strong> next to the polygon you wish to add to in the polygon list. Then draw the extension area. The additional area does not necessarily have to touch the existing polygon (e.g. a plume signature can be interrupted by a cloud). Click <strong>+</strong> again or press <span class="key">Esc</span> to go back to drawing new polygons.</li>
       <li>To trim a polygon, turn on <strong>Eraser</strong> (or press <span class="key">E</span>) and outline the part to remove by clicking or dragging. The erased pixels are removed from every visible polygon. A hole in the middle of a polygon is not allowed. Press <span class="key">E</span> again to go back to drawing.</li>
       <li>Press <span class="key">Esc</span> to cancel an outline you are still drawing, or click <strong>Undo</strong> to reverse the last change.</li>
     </ol>
@@ -1094,11 +1115,11 @@ footer .footer-sep { color: var(--border); }
       <div class="example-card ambiguous">
         <div class="example-img">
           Example image coming soon
-          <img src="/static/tutorial/ambiguous_no_plume.png" alt="Ambiguous Methane signal with no plume example" onerror="this.remove()">
+          <img src="/static/tutorial/ambiguous_no_plume.png" alt="Ambiguous methane signal with no plume example" onerror="this.remove()">
         </div>
         <div class="example-body">
           <span class="example-tag">Ambiguous: no plume</span>
-          <p>The Methane layer can show red patches when there is no plume. Surface features, wet or disturbed ground, cloud and shadow edges, and changes between acquisitions can all look like methane. Use the other layers to determine if it is a plume or not.  If there is no plume, choose <strong>No plume visible</strong>.</p>
+          <p>The methane layer can show red patches when there is no plume. Surface features, wet or disturbed ground, cloud and shadow edges, and changes between acquisitions can all look like methane. Use the other layers to determine if it is a plume or not. If there is no plume, choose <strong>No plume visible</strong>.</p>
         </div>
       </div>
     </div>
@@ -1127,14 +1148,27 @@ const SWIR_BANDS = {
 const swirBand = view => (SWIR_BANDS[currentScene?.instrument] || {})[view] || view.toUpperCase();
 const VIEW_HINTS = {
   rgb:    'True-colour composite (Red / Green / Blue)',
-  zscore: 'Methane = dR on this date vs. the same pixel on other dates that year — red = unusually strong SWIR2 absorption, possible methane',
+  zscore: 'methane = dR on this date vs. the same pixel on other dates that year — red = unusually strong SWIR2 absorption, possible methane',
   swir1:  () => `${swirBand('swir1')} (SWIR1, ~1.6 µm) reflectance — weak methane absorption; compare with ${swirBand('swir2')}`,
   swir2:  () => `${swirBand('swir2')} (SWIR2, ~2.2 µm) reflectance — methane absorbs here, so a plume can look slightly darker than in ${swirBand('swir1')}`,
-  albedo: 'Broadband shortwave albedo (0 to 0.5) — dark surfaces give noisier Methane values; bright edges can cause false features',
+  albedo: 'Broadband shortwave albedo (0 to 0.5) — dark surfaces give noisier methane values; bright edges can cause false features',
   ndvi:   'NDVI = (NIR−Red)/(NIR+Red) — vegetation index (light grey = bare ground, green = vegetation)',
   hires:  'High-resolution basemap (Esri World Imagery) — context only, NOT from the scene date; scroll to zoom, drag to pan',
   cloudmask: 'Cloud mask from the satellite product (Cloud Score+ / Landsat QA) — light = cloud or shadow',
 };
+// Hi-res basemap caveats: shown in both the instructions panel and the (i) panel
+const HIRES_NOTES = `
+      <li><strong>Not from the scene date:</strong> the basemap is a mosaic of images from different dates, often
+      years apart from the satellite scene, so features on the ground may differ from those on the scene date.</li>
+      <li><strong>Approximate position:</strong> the scene is on a UTM grid and the basemap on a web map
+      projection, so the scene outline (dashed) and your polygons can be offset by up to a few tens of
+      metres, about one or two image pixels, mostly near the edges.</li>
+      <li><strong>Resolution varies:</strong> about 0.3&ndash;1 m in most places, coarser in some remote areas.
+      Zooming in past the available detail shows a "Map data not yet available" tag.</li>
+      <li><strong>Context only:</strong> use this layer to identify surface features
+      (pads, tanks, pits, roads, fields) that could explain a potential methane feature. You cannot draw on this view;
+      your polygons are shown as outlines.</li>`;
+document.getElementById('instr-hires-notes').innerHTML = HIRES_NOTES;
 // Shown by the (i) button under the image: how each layer is calculated
 const BAND_TABLE = (rows) => `<table><tr><th></th><th>Sentinel-2</th><th>Landsat 8/9</th><th>Landsat 4/5</th></tr>${
   rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table>`;
@@ -1143,16 +1177,16 @@ const SOURCE_NOTE = `<p>All layers use top-of-atmosphere reflectance from Google
   Landsat 8/9 using the cross-sensor regressions of Chastain et al. (2019).</p>`;
 const VIEW_INFO = {
   rgb: `<h4>RGB (true colour)</h4>
-    <p>Red, green and blue reflectances are used to show true color images.</p>
+    <p>Red, green and blue reflectances are used to show a true-colour image.</p>
     ${BAND_TABLE([['Red', 'B4', 'B4', 'B3'], ['Green', 'B3', 'B3', 'B2'], ['Blue', 'B2', 'B2', 'B1']])}${SOURCE_NOTE}`,
-  zscore: `<h4>Methane (dR anomaly vs. same-year background)</h4>
-    <p>First we calculate the band ratio <code>dR = (SWIR1 &minus; SWIR2) / (SWIR1 + SWIR2)</code> is calculated for every
+  zscore: `<h4>methane (dR anomaly vs. same-year background)</h4>
+    <p>First we calculate the band ratio <code>dR = (SWIR1 &minus; SWIR2) / (SWIR1 + SWIR2)</code> for every
     acquisition of this site.</p>
     ${BAND_TABLE([['SWIR1 (~1.6 &micro;m)', 'B11', 'B6', 'B5'], ['SWIR2 (~2.2 &micro;m)', 'B12', 'B7', 'B7']])}
-    <p>Methane absorbs sunlight more in the SWIR2 than in SWIR1, so in a plume, SWIR2 is darker
+    <p>Methane absorbs sunlight more in SWIR2 than in SWIR1, so in a plume SWIR2 is darker
     and dR goes up. The ground has its own dR features too; in order to remove these we compare each pixel with
     other acquisitions from the same year:</p>
-    <p><code>Methane = (dR(this date) &minus; mean dR) / standard deviation of dR</code>, with the mean and standard
+    <p><code>methane = (dR(this date) &minus; mean dR) / standard deviation of dR</code>, with the mean and standard
     deviation taken per pixel over the other same-year acquisitions (all years if there are fewer than 5).
     Cloud masked pixels in those other acquisitions are ignored, and pixels with fewer than 3 clear
     background values are left blank.</p>
@@ -1173,10 +1207,10 @@ const VIEW_INFO = {
     <p>Reflectance in the longer-wave infrared band on its own, in grey, stretched between its 2nd and 98th
     percentile in this scene.</p>
     ${BAND_TABLE([['SWIR2 (~2.2 &micro;m)', 'B12', 'B7', 'B7']])}
-    <p>Methane absorbs strongly here, so a plume makes this band slightly darker. The effect is small 
-      and usually only visible in the methane layer, but large plumes over bright ground are visible.</p>${SOURCE_NOTE}`,
+    <p>Methane absorbs strongly here, so a plume makes this band slightly darker. The effect is small
+      and usually only visible in the methane layer, but large plumes over bright ground can be seen here too.</p>${SOURCE_NOTE}`,
   albedo: `<h4>Albedo (broadband shortwave)</h4>
-    <p>The fraction of sunlight reflected across the whole shortwave range using teh formula from Liang (2001):</p>
+    <p>The fraction of sunlight reflected across the whole shortwave range using the formula from Liang (2001):</p>
     <p><code>albedo = 0.356&middot;Blue + 0.130&middot;Red + 0.373&middot;NIR + 0.085&middot;SWIR1 + 0.072&middot;SWIR2 &minus; 0.0018</code></p>
     ${BAND_TABLE([['Blue', 'B2', 'B2', 'B1'], ['Red', 'B4', 'B4', 'B3'], ['NIR', 'B8', 'B5', 'B4'],
                   ['SWIR1', 'B11', 'B6', 'B5'], ['SWIR2', 'B12', 'B7', 'B7']])}
@@ -1194,26 +1228,14 @@ const VIEW_INFO = {
     <p>A high-resolution aerial/satellite basemap loaded from Esri for the same area as the scene. Scroll
     to zoom and drag to pan. It opens at the same scale and extent as the other layers; the dashed square is the
     scene's footprint.</p>
-    <ul>
-      <li><strong>Not from the scene date</strong> The basemap is a mosaic of images from different dates, often
-      years apart from the satellite scene. Note that on the ground features may be different than than what is present 
-      on the scene acquisiton date</li>
-      <li><strong>Approximate position</strong> The scene is on a UTM grid and the basemap on a web map
-      projection, so the scene outline (dashed) and your polygons can be offset by up to a few tens of
-      metres, about one or two image pixels, mostly near the edges.</li>
-      <li><strong>Resolution varies</strong> About 0.3&ndash;1 m in most places, coarser in some remote areas.
-      Zooming in past the available detail shows a "Map data not yet available" tag.</li>
-      <li><strong>Context only</strong> Methane cannot be seen in it. Use it to identify surface features
-      (pads, tanks, pits, roads, fields) that could explain a red Methane feature. You cannot draw on this view;
-      your polygons are shown as outlines.</li>
-    </ul>
+    <ul>${HIRES_NOTES}</ul>
     <p>Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community.</p>`,
   cloudmask: `<h4>Cloud mask</h4>
-    <p>Pixels flagged as cloud or cloud shadow are light colored, while clear pixels are dark.</p>
+    <p>Pixels flagged as cloud or cloud shadow are light coloured, while clear pixels are dark.</p>
     <p><b>Sentinel-2:</b> Cloud Score+ (<code>cs_cdf</code> below 0.60, GEE's recommended threshold).<br>
     <b>Landsat:</b> USGS CFMask <code>QA_PIXEL</code> bits 1&ndash;4 (dilated cloud, cirrus, cloud, cloud shadow).</p>
     <p>Toggle <b>Cloud overlay</b>
-    to show the cloud mask on every layer. Note that clouds and their shadows can create false Methane features.</p>`,
+    to show the cloud mask on every layer. Note that clouds and their shadows can create false methane features.</p>`,
 };
 
 const POLY_COLORS  = ['#ff453a','#30d158','#0a84ff','#ff9f0a','#bf5af2','#5ac8fa','#ff6b81','#4cd964'];
@@ -1329,6 +1351,7 @@ async function loadNextScene() {
     if (data.done) { showDone(data.message); return; }
 
     currentScene = data;
+    if (!data.is_calibration) updateResultsBtn();
     imageCache   = {};
 
     // Pre-load all view images
@@ -2238,9 +2261,12 @@ function showInstructions() {
   el.scrollTop = 0;
 }
 
+let pendingPhaseIntro = null;     // training / test intro held back while the instructions are open
+
 function closeInstructions() {
   document.getElementById('instructions').classList.remove('visible');
   try { localStorage.setItem(instructionsKey(), '1'); } catch (e) {}
+  if (pendingPhaseIntro) { const c = pendingPhaseIntro; pendingPhaseIntro = null; showPhaseIntro(c); }
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────
@@ -2291,7 +2317,7 @@ function showFeedback(fb) {
   document.getElementById('no-plume-btn').disabled = true;
   document.querySelector('.controls-panel').classList.add('feedback-mode');
   el.scrollIntoView({block: 'nearest'});
-  switchView('zscore');   // the answer is easiest to judge on the Methane layer
+  switchView('zscore');   // the answer is easiest to judge on the methane layer
 }
 
 function clearFeedback() {
@@ -2327,10 +2353,12 @@ function closeCalModal() {
 }
 
 function showPhaseIntro(c) {
+  // first visit: the instructions come first, the intro after "Okay, I'm ready!"
+  if (document.getElementById('instructions').classList.contains('visible')) { pendingPhaseIntro = c; return; }
   if (c.phase === 'training') {
     showCalModal('Training: ' + c.phase_total + ' scenes',
       `<p>The first ${c.phase_total} scenes are practice. After each one you will see the answer: whether
-       the scene has a plume, the reference outline (dashed yellow, on the Methane view) and a short
+       the scene has a plume, the reference outline (dashed yellow, on the methane view) and a short
        explanation.</p>
        <p>Label each scene as you normally would, then press <strong>Next scene</strong> to continue.</p>`,
       'Start training');
@@ -2338,13 +2366,27 @@ function showPhaseIntro(c) {
     showCalModal('Test: ' + c.phase_total + ' scenes',
       `<p>Training is done. The next ${c.phase_total} scenes are a short test: label them the same way.
        Answers are not shown during the test; you will see your results at the end.</p>
-       <p>Some scenes are harder: faint plumes, partly cloudy scenes, and scenes where the Methane
+       <p>Some scenes are harder: faint plumes, partly cloudy scenes, and scenes where the methane
        layer lights up without a plume.</p>`,
       'Start the test');
   }
 }
 
-async function showCalSummary() {
+// "Test results" in the top bar, once the labeller is past the calibration set and has test answers
+let resultsBtnChecked = false;
+async function updateResultsBtn() {
+  if (resultsBtnChecked) return;
+  resultsBtnChecked = true;
+  try {
+    const r = await fetch(`/api/calibration/summary?user_id=${encodeURIComponent(userId)}`).then(x => x.json());
+    document.getElementById('results-btn').hidden = !(r.test && r.test.n > 0);
+  } catch (e) { resultsBtnChecked = false; }
+}
+
+// Results after the test; with reopen (the "Test results" button) the same steps, ending back at the
+// current scene instead of loading the next one
+async function showCalSummary(opts = {}) {
+  const reopen = !!opts.reopen;
   let html = '<p>Your results could not be loaded, but your answers are saved.</p>';
   let review = null;
   try {
@@ -2355,7 +2397,8 @@ async function showCalSummary() {
     review = rv.items;
     const t = r.test, tr = r.training;
     const row = (k, v) => `<tr><td>${k}</td><td>${v}</td></tr>`;
-    html = `<p>Thank you, the calibration set is complete. Next come the main scenes, in random order.</p>
+    html = `<p>${reopen ? 'Your calibration results. You can open them again any time with <strong>Test results</strong> in the top bar.'
+                       : 'Thank you, the calibration set is complete. Next come the main scenes, in random order. You can see these results again with <strong>Test results</strong> in the top bar.'}</p>
       <table>
         ${row('Test: correct plume / no-plume calls', `${t.correct} of ${t.n}`)}
         ${row('Test: plumes found', `${t.plumes_found} of ${t.plumes}`)}
@@ -2364,19 +2407,22 @@ async function showCalSummary() {
         ${row('Training: correct calls', `${tr.correct} of ${tr.n}`)}
       </table>`;
   } catch (e) { /* keep the fallback text */ }
-  const toLabelling = () => loadNextScene();
+  const toLabelling = reopen ? null : () => loadNextScene();
+  const title = reopen ? 'Your test results' : 'Calibration complete';
+  const doneLabel = reopen ? 'Back to labelling' : 'Continue to labelling';
+  if (!reopen) { resultsBtnChecked = true; document.getElementById('results-btn').hidden = !(review && review.length); }
   if (!review || !review.length) {
-    showCalModal('Calibration complete', html, 'Continue to labelling', toLabelling);
+    showCalModal(title, html, doneLabel, toLabelling);
     return;
   }
   const right = review.filter(x => x.correct), wrong = review.filter(x => !x.correct);
   // Step 1: stats → step 2: correct test scenes → step 3: incorrect test scenes → labelling
-  const stats = () => showCalModal('Calibration complete', html,
+  const stats = () => showCalModal(title, html,
     `See your answers (${right.length} correct) →`, showRight);
   const showRight = () => showReviewStep(`Test: correct (${right.length} of ${review.length})`, right,
     'No correct calls in the test.', `See the ones you missed (${wrong.length}) →`, showWrong, stats);
   const showWrong = () => showReviewStep(`Test: missed (${wrong.length} of ${review.length})`, wrong,
-    'None: every plume / no-plume call in the test was correct.', 'Continue to labelling', toLabelling, showRight);
+    'None: every plume / no-plume call in the test was correct.', doneLabel, toLabelling, showRight);
   stats();
 }
 
@@ -2393,15 +2439,61 @@ function showReviewStep(title, items, emptyMsg, button, after, back) {
       </div>
     </div>`).join('');
   const html = items.length
-    ? `<div class="review-key">Methane view · <span class="ref"></span>Reference outline<span class="mine"></span>Your outline</div>
+    ? `<div class="review-key">methane view · <span class="ref"></span>Reference outline<span class="mine"></span>Your outline</div>
        <div class="review-grid">${cards}</div>`
     : `<p class="review-empty">${emptyMsg}</p>`;
   showCalModal(title, html, button, after, {wide: true, back});
-  items.forEach((x, k) => drawReviewCard(document.getElementById(`rv-${k}`), x));
+  reviewItems = items;
+  items.forEach((x, k) => {
+    const cv = document.getElementById(`rv-${k}`);
+    drawReviewCard(cv, x);
+    cv.title = 'Click to enlarge';
+    cv.addEventListener('click', () => openReviewZoom(k));
+  });
 }
 
-// Methane view of one test scene with the reference outline (dashed yellow) and the labeller's polygons
-function drawReviewCard(cv, x) {
+// Enlarged view of one review scene: same outlines, bigger, with a methane / RGB switch and prev / next
+let reviewItems = [], reviewZoomIdx = 0, reviewZoomView = 'zscore';
+function openReviewZoom(k) {
+  reviewZoomIdx = k;
+  document.getElementById('rv-zoom').classList.add('visible');
+  drawReviewZoom();
+}
+function closeReviewZoom() { document.getElementById('rv-zoom').classList.remove('visible'); }
+function stepReviewZoom(d) {
+  reviewZoomIdx = (reviewZoomIdx + d + reviewItems.length) % reviewItems.length;
+  drawReviewZoom();
+}
+function setReviewZoomView(v) {
+  reviewZoomView = v;
+  ['zscore', 'rgb'].forEach(n => document.getElementById(`rv-zoom-${n}`).classList.toggle('on', n === v));
+  drawReviewZoom();
+}
+function drawReviewZoom() {
+  const x = reviewItems[reviewZoomIdx];
+  if (!x) return;
+  const cv = document.getElementById('rv-zoom-canvas');
+  const f = Math.max(3, Math.ceil(900 / Math.max(x.width, x.height)));   // sharp at full size
+  cv.width = x.width * f; cv.height = x.height * f;
+  drawReviewCard(cv, x, reviewZoomView);
+  const pct = v => `${Math.round(v * 100)}%`;
+  document.getElementById('rv-zoom-head').textContent =
+    `Test ${x.number} · ${x.correct ? '✓' : '✗'} Reference: ${x.expected} · You: ${x.answer}`;
+  document.getElementById('rv-zoom-meta').textContent = `${formatInstr(x.instrument)} · ${x.date} · ${x.cls}${
+    x.iou !== null && x.iou !== undefined ? ` · overlap ${pct(x.iou)}` : ''} · ${reviewZoomIdx + 1} of ${reviewItems.length}`;
+  document.getElementById('rv-zoom-expl').textContent = x.explanation || '';
+}
+document.addEventListener('keydown', e => {   // runs first: keys go to the enlarged view while it is open
+  if (!document.getElementById('rv-zoom').classList.contains('visible')) return;
+  if (e.key === 'Escape') closeReviewZoom();
+  else if (e.key === 'ArrowLeft') stepReviewZoom(-1);
+  else if (e.key === 'ArrowRight') stepReviewZoom(1);
+  else return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+
+// One test scene (methane view by default) with the reference outline (dashed yellow) and the labeller's polygons
+function drawReviewCard(cv, x, view = 'zscore') {
   const ctx = cv.getContext('2d');
   const sc = cv.width / x.width;
   const ring = (pts, styles) => {
@@ -2418,10 +2510,11 @@ function drawReviewCard(cv, x) {
   img.onload = () => {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(img, 0, 0, cv.width, cv.height);
-    x.polygons.forEach(p => ring(p, [['rgba(0,0,0,0.75)', 4, []], ['#ffffff', 2, []]]));
-    x.outlines.forEach(o => ring(o.ring, [['rgba(0,0,0,0.75)', 4, []], ['#ffd60a', 2, [6, 4]]]));
+    const w = cv.width >= 1200 ? 1.5 : 1;                                  // thicker lines when enlarged
+    x.polygons.forEach(p => ring(p, [['rgba(0,0,0,0.75)', 4 * w, []], ['#ffffff', 2 * w, []]]));
+    x.outlines.forEach(o => ring(o.ring, [['rgba(0,0,0,0.75)', 4 * w, []], ['#ffd60a', 2 * w, [6 * w, 4 * w]]]));
   };
-  img.src = `/api/scene/${x.scene_id}/view/zscore.png`;
+  img.src = `/api/scene/${x.scene_id}/view/${view}.png`;
 }
 
 function showDone(msg) {
