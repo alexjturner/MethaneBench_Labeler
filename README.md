@@ -20,7 +20,7 @@ Users are presented with satellite scenes one at a time and asked to draw polygo
 - **NDVI** — vegetation index for context
 - **Mask** — cloud / cloud-shadow mask from the satellite product (Cloud Score+ for Sentinel-2, QA_PIXEL for Landsat); can also be overlaid on any view
 
-**Calibration scenes** (defined in `calibration_scenes.txt`) are shown to every user first, in priority order, before random scenes are served. This ensures inter-annotator agreement can be assessed on a common set.
+**Calibration scenes** (defined in `lists/calibration.txt`) are shown to every user first, in priority order, before random scenes are served. This ensures inter-annotator agreement can be assessed on a common set.
 
 ## Requirements
 
@@ -65,7 +65,7 @@ All configuration is via environment variables:
 |---|---|---|
 | `IMAGERY_PATH` | `./imagery` | Path to the imagery folder |
 | `DB_PATH` | `./labels.db` | Path to the SQLite labels database |
-| `CALIBRATION_FILE` | `./calibration_scenes.txt` | Path to calibration scene list |
+| `CALIBRATION_FILE` | `./lists/calibration.txt` | Path to calibration scene list (`archive/calibration_scenes.txt` is the PI's original list, used by `pixi run dev` / `preview` with the `imagery/` test subset) |
 | `MAX_INVALID_FRAC` | `0.5` | Acquisitions with more than this fraction of invalid (NaN / all-zero) pixels are never shown |
 | `MAX_CLOUD_FRAC` | `0.5` | Acquisitions with more than this fraction of cloudy pixels (files with a `cloud_mask`) are never shown |
 | `SCENES_FILE` | (none) | Scene list served after calibration (same format as the calibration file); without it every loaded scene is served |
@@ -100,7 +100,7 @@ Each `.nc` file contains all acquisitions for one geographic location. Expected 
 
 ## Calibration scenes
 
-`calibration_scenes.txt` lists scenes shown to every user before random scenes are served. Format:
+`lists/calibration.txt` lists scenes shown to every user before random scenes are served. Format:
 
 ```
 # instrument  clat     clon    acq_idx  # date (comment)
