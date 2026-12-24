@@ -200,7 +200,7 @@
      ]
     }
    ],
-   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 44.5 t/h. The Methane layer shows a clear red patch that starts at the source and drifts downwind."
+   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 44.5 t/h. The methane layer shows a clear red patch that starts at the source and drifts downwind."
   },
   {
    "index": 1,
@@ -220,7 +220,7 @@
    "width": 200,
    "height": 200,
    "outlines": [],
-   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The Methane layer is flat, with no red patch at the source."
+   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The methane layer is flat, with no red patch at the source."
   },
   {
    "index": 2,
@@ -282,7 +282,7 @@
      ]
     }
    ],
-   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 14.8 t/h. The Methane layer shows a clear red patch that starts at the source and drifts downwind."
+   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 14.8 t/h. The methane layer shows a clear red patch that starts at the source and drifts downwind."
   },
   {
    "index": 3,
@@ -302,7 +302,7 @@
    "width": 200,
    "height": 200,
    "outlines": [],
-   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The Methane layer is flat, with no red patch at the source."
+   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The methane layer is flat, with no red patch at the source."
   },
   {
    "index": 4,
@@ -830,7 +830,7 @@
      ]
     }
    ],
-   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 47.9 t/h. The Methane layer shows a clear red patch that starts at the source and drifts downwind."
+   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 47.9 t/h. The methane layer shows a clear red patch that starts at the source and drifts downwind."
   },
   {
    "index": 5,
@@ -850,7 +850,7 @@
    "width": 200,
    "height": 200,
    "outlines": [],
-   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The Methane layer is flat, with no red patch at the source."
+   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The methane layer is flat, with no red patch at the source."
   },
   {
    "index": 6,
@@ -1052,7 +1052,7 @@
      ]
     }
    ],
-   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 8.4 t/h. The Methane layer shows a clear red patch that starts at the source and drifts downwind."
+   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 8.4 t/h. The methane layer shows a clear red patch that starts at the source and drifts downwind."
   },
   {
    "index": 7,
@@ -1072,7 +1072,7 @@
    "width": 200,
    "height": 200,
    "outlines": [],
-   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The Methane layer is flat, with no red patch at the source."
+   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The methane layer is flat, with no red patch at the source."
   },
   {
    "index": 8,
@@ -1478,7 +1478,7 @@
      ]
     }
    ],
-   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 6.9 t/h. The Methane layer shows a clear red patch that starts at the source and drifts downwind."
+   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 6.9 t/h. The methane layer shows a clear red patch that starts at the source and drifts downwind."
   },
   {
    "index": 9,
@@ -1498,7 +1498,7 @@
    "width": 133,
    "height": 133,
    "outlines": [],
-   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The Methane layer is flat, with no red patch at the source."
+   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The methane layer is flat, with no red patch at the source."
   },
   {
    "index": 10,
@@ -1628,7 +1628,7 @@
      ]
     }
    ],
-   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 49.4 t/h. The Methane layer shows a clear red patch that starts at the source and drifts downwind."
+   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 49.4 t/h. The methane layer shows a clear red patch that starts at the source and drifts downwind."
   },
   {
    "index": 11,
@@ -1648,7 +1648,7 @@
    "width": 200,
    "height": 200,
    "outlines": [],
-   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The Methane layer is flat, with no red patch at the source."
+   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The methane layer is flat, with no red patch at the source."
   },
   {
    "index": 12,
@@ -2225,7 +2225,7 @@
      ]
     }
    ],
-   "explanation": "Plume, confirmed by He et al. 2024 (hand-labelled), MARS-S2L (UNEP IMEO analysts), about 6.7 t/h. The Methane layer shows a clear red patch that starts at the source and drifts downwind."
+   "explanation": "Plume, confirmed by He et al. 2024 (hand-labelled), MARS-S2L (UNEP IMEO analysts), about 6.7 t/h. The methane layer shows a clear red patch that starts at the source and drifts downwind."
   },
   {
    "index": 13,
@@ -2245,7 +2245,7 @@
    "width": 133,
    "height": 133,
    "outlines": [],
-   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The Methane layer is flat, with no red patch at the source."
+   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The methane layer is flat, with no red patch at the source."
   },
   {
    "index": 14,
@@ -2475,7 +2475,7 @@
      ]
     }
    ],
-   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 6.3 t/h. The Methane layer shows a clear red patch that starts at the source and drifts downwind."
+   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 6.3 t/h. The methane layer shows a clear red patch that starts at the source and drifts downwind."
   },
   {
    "index": 15,
@@ -2495,7 +2495,7 @@
    "width": 133,
    "height": 133,
    "outlines": [],
-   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The Methane layer is flat, with no red patch at the source."
+   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The methane layer is flat, with no red patch at the source."
   },
   {
    "index": 16,
@@ -8144,7 +8144,7 @@
      ]
     }
    ],
-   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 6.8 t/h. It barely stands out from the background in the Methane layer. Plumes this faint are easy to miss; outline what you can see starting at the source."
+   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 6.8 t/h. It barely stands out from the background in the methane layer. Plumes this faint are easy to miss; outline what you can see starting at the source."
   },
   {
    "index": 33,
@@ -8388,7 +8388,7 @@
      ]
     }
    ],
-   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 8.2 t/h. It barely stands out from the background in the Methane layer. Plumes this faint are easy to miss; outline what you can see starting at the source."
+   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 8.2 t/h. It barely stands out from the background in the methane layer. Plumes this faint are easy to miss; outline what you can see starting at the source."
   },
   {
    "index": 37,
@@ -8486,7 +8486,7 @@
    "width": 133,
    "height": 133,
    "outlines": [],
-   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The strong red patches are not methane: dark smoke, shadows or dark ground can lower the signal the Methane layer is built from. Check the RGB view: they match dark features on the ground, not a plume drifting from a source."
+   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The strong red patches are not methane: dark smoke, shadows or dark ground can lower the signal the methane layer is built from. Check the RGB view: they match dark features on the ground, not a plume drifting from a source."
   },
   {
    "index": 40,
@@ -8652,7 +8652,7 @@
      ]
     }
    ],
-   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 3.0 t/h. It barely stands out from the background in the Methane layer. Plumes this faint are easy to miss; outline what you can see starting at the source."
+   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 3.0 t/h. It barely stands out from the background in the methane layer. Plumes this faint are easy to miss; outline what you can see starting at the source."
   },
   {
    "index": 42,
@@ -9000,7 +9000,7 @@
      ]
     }
    ],
-   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 6.8 t/h. It barely stands out from the background in the Methane layer. Plumes this faint are easy to miss; outline what you can see starting at the source."
+   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 6.8 t/h. It barely stands out from the background in the methane layer. Plumes this faint are easy to miss; outline what you can see starting at the source."
   },
   {
    "index": 46,
@@ -9114,7 +9114,7 @@
      ]
     }
    ],
-   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 4.1 t/h. It barely stands out from the background in the Methane layer. Plumes this faint are easy to miss; outline what you can see starting at the source."
+   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 4.1 t/h. It barely stands out from the background in the methane layer. Plumes this faint are easy to miss; outline what you can see starting at the source."
   },
   {
    "index": 47,
@@ -9208,7 +9208,7 @@
      ]
     }
    ],
-   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 6.5 t/h. It barely stands out from the background in the Methane layer. Plumes this faint are easy to miss; outline what you can see starting at the source."
+   "explanation": "Plume, confirmed by MARS-S2L (UNEP IMEO analysts), about 6.5 t/h. It barely stands out from the background in the methane layer. Plumes this faint are easy to miss; outline what you can see starting at the source."
   },
   {
    "index": 48,
@@ -9228,7 +9228,7 @@
    "width": 200,
    "height": 200,
    "outlines": [],
-   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The strong red patches are not methane: dark smoke, shadows or dark ground can lower the signal the Methane layer is built from. Check the RGB view: they match dark features on the ground, not a plume drifting from a source."
+   "explanation": "No plume (checked by MARS-S2L (UNEP IMEO analysts)). The strong red patches are not methane: dark smoke, shadows or dark ground can lower the signal the methane layer is built from. Check the RGB view: they match dark features on the ground, not a plume drifting from a source."
   }
  ]
 }
