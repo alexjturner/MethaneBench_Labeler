@@ -214,6 +214,10 @@ main {
   padding: 8px 12px;
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
+  /* Don't let the toolbar set the panel's width: it wraps to the image + thumbnails width
+     instead of stretching the panel and leaving a gap beside the thumbnails */
+  width: 0;
+  min-width: 100%;
 }
 .scene-date  { font-weight: 600; font-size: 13px; }
 .scene-instr { color: var(--muted); font-size: 12px; }
@@ -227,20 +231,92 @@ main {
   letter-spacing: 0.05em;
 }
 .badge-cal  { background: #3d2060; color: var(--cal); }
+/* Training / test mode */
+.cal-feedback { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px;
+                line-height: 1.45; background: var(--bg); }
+.cal-feedback[hidden] { display: none; }
+.no-plume-btn:disabled { opacity: 0.4; cursor: default; }
+.cal-feedback .fb-head { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+.cal-feedback.ok   { border-color: var(--success); }
+.cal-feedback.ok   .fb-head { color: var(--success); }
+.cal-feedback.miss { border-color: var(--warning); }
+.cal-feedback.miss .fb-head { color: var(--warning); }
+.cal-feedback .fb-line { color: var(--text); margin: 2px 0; }
+.cal-feedback .fb-expl { color: var(--muted); margin-top: 6px; }
+.cal-feedback .fb-key  { color: var(--muted); margin-top: 6px; font-size: 12px; }
+.fb-swatch { display: inline-block; width: 18px; border-top: 2px dashed #ffd60a; vertical-align: middle;
+             margin-right: 4px; }
+#cal-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 2000;
+             align-items: center; justify-content: center; padding: 24px; }
+#cal-modal.visible { display: flex; }
+#cal-modal .done-card { text-align: left; max-width: 480px; padding: 32px 32px 26px; }
+#cal-modal .done-card p { margin-bottom: 10px; }
+#cal-modal table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0 14px; }
+#cal-modal td { padding: 4px 6px; border-bottom: 1px solid var(--border); }
+#cal-modal td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .badge-rand { background: #1a3a1a; color: var(--success); }
+/* End-of-test review: a grid of scenes inside the (widened) results popup */
+#cal-modal .done-card { max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
+#cal-modal-body { overflow-y: auto; min-height: 0; }
+#cal-modal .done-card.wide { max-width: min(1080px, 100%); width: 100%; }
+.cal-modal-actions { display: flex; gap: 10px; margin-top: 14px; flex-shrink: 0; }
+.cal-modal-actions .btn-primary { flex: 1; }
+.cal-modal-actions .btn-ghost[hidden] { display: none; }
+.review-key { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.review-key .ref  { display: inline-block; width: 18px; border-top: 2px dashed #ffd60a; vertical-align: middle; margin-right: 4px; }
+.review-key .mine { display: inline-block; width: 18px; border-top: 2px solid #fff; vertical-align: middle; margin: 0 4px 0 12px; }
+.review-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.review-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+               font-size: 12px; line-height: 1.45; }
+.review-card.ok   { border-color: var(--success); }
+.review-card.miss { border-color: var(--warning); }
+.review-card canvas { display: block; width: 100%; aspect-ratio: 1 / 1; background: #2a2a2c; image-rendering: pixelated; }
+.review-card .rc-body { padding: 8px 10px 10px; }
+.review-card .rc-head { font-weight: 700; color: var(--text); margin-bottom: 2px; }
+.review-card .rc-meta { color: var(--muted); font-size: 11px; margin-bottom: 4px; }
+.review-card .rc-expl { color: var(--muted); margin-top: 4px; }
+.review-empty { color: var(--muted); font-size: 13px; padding: 20px 0; }
+.review-card canvas { cursor: zoom-in; }
+/* Enlarged review scene, over the results popup */
+#rv-zoom { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 2100;
+           align-items: center; justify-content: center; padding: 20px; }
+#rv-zoom.visible { display: flex; }
+#rv-zoom .zoom-card { background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+                      padding: 14px; display: flex; flex-direction: column; gap: 8px;
+                      max-width: calc(100vw - 40px); max-height: calc(100vh - 40px); }
+#rv-zoom canvas { display: block; width: min(calc(100vh - 230px), calc(100vw - 80px), 900px); aspect-ratio: 1 / 1;
+                  background: #2a2a2c; image-rendering: pixelated; }
+#rv-zoom .zoom-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+#rv-zoom .zoom-bar .spacer { flex: 1; }
+#rv-zoom .zoom-head { font-weight: 700; color: var(--text); font-size: 13px; }
+#rv-zoom .zoom-expl { color: var(--muted); font-size: 12px; line-height: 1.45; max-width: 900px; }
+#rv-zoom .btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 
 /* Main image + thumb strip */
 .image-area {
   display: flex;
   gap: 0;
 }
+/* Fixed-size image box: every scene is scaled to fit, whatever its pixel size */
 .canvas-wrapper {
   position: relative;
   cursor: crosshair;
   line-height: 0;
   flex-shrink: 0;
+  width: var(--display-box);
+  height: var(--display-box);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
 }
-#canvas { display: block; }
+#canvas { display: block; image-rendering: pixelated; }
+/* Interactive high-resolution basemap, shown in place of the canvas */
+.hires-map { display: none; cursor: grab; line-height: normal; isolation: isolate; }   /* keep Leaflet's layers below the info panel */
+.hires-map .leaflet-control-attribution { font-size: 9px; }
+/* At fractional zoom Chrome smooths tile edges into hairline seams; nearest-neighbour
+   scaling keeps edges hard so tiles butt together cleanly */
+.hires-map .leaflet-tile { image-rendering: pixelated; }
 
 .canvas-overlay-msg {
   position: absolute;
@@ -259,36 +335,42 @@ main {
 }
 .canvas-overlay-msg.visible { opacity: 1; }
 
-/* Thumbnail strip — height is set by JS to match the canvas exactly */
+/* Thumbnail strip — same height as the fixed image box */
 .thumb-strip {
+  height: var(--display-box);
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 6px;
   background: var(--bg);
   border-left: 1px solid var(--border);
-  overflow: hidden;
+  overflow-y: auto;    /* about 5 previews fit; scroll for the rest */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
 }
+.thumb-strip::-webkit-scrollbar       { width: 6px; }
+.thumb-strip::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 3px; }
+/* Image + polygon overlay inside a preview */
+.thumb-frame { position: relative; line-height: 0; }
+.thumb-ov    { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .thumb-item {
   cursor: pointer;
   border: 2px solid transparent;
   border-radius: 6px;
   overflow: hidden;
   transition: border-color 0.15s;
-  flex: 1;           /* fill equal share of strip height */
-  min-height: 0;
+  flex: 0 0 auto;    /* natural height: thumbnails keep the scene's aspect ratio */
   display: flex;
   flex-direction: column;
-  width: 88px;
+  width: clamp(56px, calc(var(--display-box) / 5 - 26px), 88px);   /* ~5 previews visible; the strip scrolls */
 }
 .thumb-item:hover   { border-color: var(--muted); }
 .thumb-item.active  { border-color: var(--accent); }
 .thumb-img {
   display: block;
-  flex: 1;           /* fill item height minus label */
-  min-height: 0;
   width: 100%;
-  object-fit: fill;
+  height: auto;      /* scale with the width, preserving aspect ratio */
   image-rendering: pixelated;
 }
 .thumb-label {
@@ -307,24 +389,77 @@ main {
 
 /* View hint bar below image */
 .view-hint-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 11px;
   color: var(--muted);
   padding: 5px 12px;
   border-top: 1px solid var(--border);
   background: var(--bg);
-  min-height: 24px;
+  min-height: 40px;    /* room for two lines, so switching views doesn't shift the layout */
   line-height: 1.4;
+  width: 0;            /* never widen the panel: wrap to the image width instead */
+  min-width: 100%;
 }
+#view-hint { flex: 1; min-width: 0; }
+/* Circled "i": opens the layer derivation panel */
+.info-btn {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--cal);
+  background: none;
+  color: var(--cal);
+  font: italic 700 11px/1 Georgia, serif;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.info-btn:hover, .info-btn[aria-expanded="true"] { border-color: var(--cal); background: var(--cal); color: #fff; }
+.layer-info {
+  position: absolute;
+  left: 8px;
+  bottom: calc(100% + 6px);
+  width: min(520px, calc(100% - 16px));
+  max-height: 60vh;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  padding: 12px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text);
+  z-index: 20;
+}
+.layer-info[hidden] { display: none; }
+.layer-info h4 { font-size: 13px; margin-bottom: 6px; }
+.layer-info p  { margin: 0 0 8px; }
+.layer-info p:last-child { margin-bottom: 0; }
+.layer-info ul { margin: 0 0 8px 18px; }
+.layer-info li { margin-bottom: 4px; }
+.layer-info code { font-size: 11px; }
+.layer-info table { border-collapse: collapse; margin: 4px 0 8px; font-size: 11px; }
+.layer-info th, .layer-info td { border: 1px solid var(--border); padding: 2px 8px; text-align: left; }
+.layer-info th { color: var(--muted); font-weight: 600; }
 
 /* ── Location map ─────────────────────────────────────────────────────── */
 #location-map {
   width: 100%;
-  height: 128px;
+  height: 180px;
+  isolation: isolate;     /* keep Leaflet panes below page overlays */
   border-radius: 7px;
   overflow: hidden;
   cursor: pointer;
   border: 1px solid var(--border);
 }
+#location-map .leaflet-control-attribution { font-size: 9px; }
 /* Star marker */
 .map-star {
   color: #ff453a;
@@ -339,32 +474,32 @@ main {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 14px;
-  min-width: 220px;
-  width: 220px;
+  padding: 18px;
+  min-width: 320px;
+  width: 320px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 .section-title {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.09em;
   color: var(--muted);
-  margin-bottom: 7px;
+  margin-bottom: 8px;
 }
 
 .instructions {
   background: var(--bg);
   border-radius: 7px;
-  padding: 10px 11px;
-  font-size: 11px;
-  line-height: 1.65;
+  padding: 12px 14px;
+  font-size: 15px;
+  line-height: 1.55;
   color: var(--muted);
 }
-.instructions li   { margin-left: 13px; margin-bottom: 3px; }
+.instructions li   { margin-left: 18px; margin-bottom: 6px; }
 .instructions .key {
   display: inline-block;
   background: var(--panel);
@@ -372,7 +507,7 @@ main {
   border-radius: 3px;
   padding: 0 4px;
   font-family: monospace;
-  font-size: 10px;
+  font-size: 13px;
   color: var(--text);
 }
 
@@ -380,21 +515,54 @@ main {
 .polygon-item {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12px;
+  gap: 8px;
+  font-size: 14px;
 }
-.poly-swatch { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+.poly-swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
 .poly-label  { flex: 1; color: var(--muted); }
 .poly-del    { cursor: pointer; color: var(--danger); font-size: 15px; line-height: 1; opacity: 0.7; }
 .poly-del:hover { opacity: 1; }
-.empty-poly  { color: var(--muted); font-size: 12px; font-style: italic; }
+.poly-add    { cursor: pointer; color: var(--muted); font-size: 16px; font-weight: 700; line-height: 1;
+               padding: 0 4px; border-radius: 4px; user-select: none; }
+.poly-add:hover  { color: var(--text); }
+.poly-add.active { background: var(--accent); color: #fff; }
+.polygon-item.adding { outline: 1px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.poly-adding { font-size: 11px; color: var(--accent); }
+#canvas.adding { cursor: copy; }
+.poly-eye    { cursor: pointer; font-size: 14px; line-height: 1; opacity: 0.8; user-select: none; }
+.poly-eye:hover { opacity: 1; }
+.polygon-item.hidden-poly .poly-swatch,
+.polygon-item.hidden-poly .poly-label { opacity: 0.4; }
+.polygon-item.hidden-poly .poly-label { text-decoration: line-through; }
+.poly-toggle-all {
+  float: right; cursor: pointer; text-transform: none; letter-spacing: 0;
+  font-weight: 600; color: var(--muted);
+}
+.poly-toggle-all:hover { color: var(--text); }
+.empty-poly  { color: var(--muted); font-size: 14px; font-style: italic; }
+/* Panel matches the window height; the "How to label" list scrolls so the
+   map, polygon list and Submit button always stay on screen */
+.controls-panel { max-height: var(--panel-max-h, none); }
+.howto-section { flex: 1 1 auto; min-height: 60px; display: flex; flex-direction: column; }
+.howto-section .instructions { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.controls-panel .btn-sm { font-size: 14px; padding: 8px 12px; }
+.controls-panel .btn-full { font-size: 16px; padding: 12px; }
 
 .submit-section { display: flex; flex-direction: column; gap: 7px; margin-top: auto; }
+/* Short windows: the panel scrolls, but the answer buttons stay pinned to its bottom edge */
+.controls-panel { overflow-y: auto; overscroll-behavior: contain; }
+.submit-section { position: sticky; bottom: -18px; z-index: 5; background: var(--panel);
+                  padding: 8px 0 18px; margin-bottom: -18px; flex-shrink: 0; }
+#location-map { height: clamp(100px, 22vh, 180px); }
+/* While a training answer is shown: only the feedback and "Next scene" */
+.controls-panel.feedback-mode .howto-section,
+.controls-panel.feedback-mode #no-plume-btn { display: none; }
+.cal-feedback { max-height: 38vh; overflow-y: auto; }
 
 .no-plume-btn {
   width: 100%;
-  padding: 9px;
-  font-size: 13px;
+  padding: 11px;
+  font-size: 15px;
   border-radius: 8px;
   border: 2px solid var(--warning);
   background: transparent;
@@ -446,110 +614,154 @@ footer .footer-sep { color: var(--border); }
 .loading-text { color: var(--muted); font-size: 13px; }
 
 /* ── Colormap range slider ────────────────────────────────────────────── */
-.colorbar-control {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  margin-left: auto;
-  flex-shrink: 0;
-  width: 98px;
-  gap: 2px;
+.erase-btn {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 10px;
+  cursor: pointer;
+}
+.erase-btn:hover  { border-color: #ff9f0a; color: #ff9f0a; }
+.erase-btn.active { background: #ff9f0a; border-color: #ff9f0a; color: #1c1c1e; }
+#canvas.erasing   { cursor: cell; }
+.snap-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
   user-select: none;
 }
-.colorbar-control.cb-disabled {
-  opacity: 0.22;
-  pointer-events: none;
+.snap-toggle input { accent-color: var(--accent); cursor: pointer; }
+.cloud-toggle {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
 }
-.colorbar-label-text {
-  font-size: 9px;
+.cloud-toggle.available { display: inline-flex; }
+.cloud-toggle input { accent-color: #5ac8fa; cursor: pointer; }
+.cloud-toggle .swatch {
+  width: 10px; height: 10px; border-radius: 2px;
+  background: rgba(90, 200, 250, 0.55);
+}
+/* ── Instructions screen ──────────────────────────────────────────────── */
+#instructions {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;            /* above app, below #loading */
+  background: var(--bg);
+  overflow-y: auto;
+  padding: 32px 24px;
+}
+#instructions.visible { display: block; }
+.instr-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 36px 44px;
+  max-width: 1000px;
+  margin: 0 auto;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.instr-card h2 { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+.instr-card h3 {
+  font-size: 13px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.08em;
   color: var(--muted);
-  text-align: center;
-  line-height: 1;
+  margin: 30px 0 10px;
 }
-.cb-vals-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 10px;
+.instr-card p      { margin-bottom: 10px; }
+.instr-card .lead  { color: var(--muted); font-size: 17px; }
+.instr-card ul, .instr-card ol { margin: 0 0 10px 22px; }
+.instr-card li     { margin-bottom: 6px; }
+.instr-card .key {
+  display: inline-block;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 6px;
   font-family: monospace;
-  color: var(--text);
-  line-height: 1.1;
+  font-size: 14px;
 }
-/* Track + hanging triangle thumbs */
-.range-wrap {
+.view-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+.view-table td { padding: 8px 10px; border-top: 1px solid var(--border); vertical-align: top; }
+.view-table td:first-child { font-weight: 700; white-space: nowrap; width: 110px; }
+.view-table td:last-child  { color: var(--muted); }
+
+.example-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.example-card {
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.example-card.good { border-color: var(--success); }
+.example-card.bad  { border-color: var(--danger); }
+.example-card.ambiguous { border-color: var(--warning); }
+.example-img {
   position: relative;
-  width: 100%;
-  height: 20px;
-  overflow: visible;
-  flex-shrink: 0;
+  aspect-ratio: 1 / 1;
+  background: #2a2a2c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 14px;
 }
-.range-track-bg {
+.example-img img {
   position: absolute;
-  top: 5px;
-  left: 0;
-  height: 3px;
+  inset: 0;
   width: 100%;
-  background: var(--border);
-  border-radius: 2px;
-  pointer-events: none;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
 }
-.range-track-fill {
-  position: absolute;
-  top: 5px;
-  height: 3px;
-  background: var(--accent);
-  border-radius: 2px;
-  pointer-events: none;
-  left: 0;
-  width: 100%;
+.example-body { padding: 14px 16px; font-size: 15px; }
+.example-tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 9px;
+  border-radius: 10px;
+  margin-bottom: 8px;
 }
-.range-wrap input[type="range"] {
-  position: absolute;
-  width: 100%;
-  top: 0;
-  height: 14px;
-  -webkit-appearance: none;
-  appearance: none;
-  background: transparent;
-  pointer-events: none;
-  margin: 0;
-  padding: 0;
-}
-.range-wrap input[type="range"]:focus { outline: none; }
-.range-wrap input[type="range"]::-webkit-slider-runnable-track {
-  background: transparent;
-  height: 3px;
-}
-.range-wrap input[type="range"]::-moz-range-track {
-  background: transparent;
-  height: 3px;
-  border: none;
-}
-/* Downward-pointing triangle thumbs — flat top on track, point below */
-.range-wrap input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 11px;
-  height: 11px;
-  background: var(--accent);
-  clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
+.good .example-tag { background: #1a3a1a; color: var(--success); }
+.bad  .example-tag { background: #4a1c1a; color: var(--danger); }
+.ambiguous .example-tag { background: #4a3210; color: var(--warning); }
+.example-body p { color: var(--muted); margin: 0; }
+
+.instr-actions { margin-top: 32px; text-align: center; }
+.instr-actions .btn { font-size: 17px; padding: 14px 40px; }
+
+.header-link {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 12px;
+  color: var(--text);
   cursor: pointer;
-  pointer-events: all;
-  margin-top: 6px;
-  border: none;
-  border-radius: 0;
 }
-.range-wrap input[type="range"]::-moz-range-thumb {
-  width: 11px;
-  height: 11px;
-  background: var(--accent);
-  clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
-  cursor: pointer;
-  pointer-events: all;
-  border: none;
-  border-radius: 0;
-}
+.header-link:hover { border-color: var(--muted); }
+.header-link[hidden] { display: none; }
 
 /* ── Done screen ──────────────────────────────────────────────────────── */
 #done {
@@ -589,7 +801,7 @@ footer .footer-sep { color: var(--border); }
     </div>
     <p class="desc">
       Help train methane detection models by labeling satellite imagery.
-      Draw polygons around methane plumes — or mark scenes with no visible plume.
+      Draw polygons around methane plumes or mark scenes as not having a visible plume.
       Your labels are anonymous and used only for scientific research.
     </p>
 
@@ -613,7 +825,7 @@ footer .footer-sep { color: var(--border); }
           <input type="radio" name="expertise" value="2" />
           <div>
             <div class="opt-title">Greenhouse gas scientist</div>
-            <div class="opt-desc">I work on GHG emissions but not specifically satellite methane detection.</div>
+            <div class="opt-desc">I work on greenhouse gas emissions but not specifically satellite methane detection.</div>
           </div>
         </label>
         <label class="expertise-option" onclick="selectExpertise(3)">
@@ -657,6 +869,8 @@ footer .footer-sep { color: var(--border); }
     <div class="header-spacer"></div>
     <div class="header-stat">Labeled: <strong id="hdr-count">0</strong></div>
     <div class="header-stat">Scenes: <strong id="hdr-total">—</strong></div>
+    <button class="header-link" id="results-btn" onclick="showCalSummary({reopen: true})" hidden>Test results</button>
+    <button class="header-link" onclick="showInstructions()">Instructions</button>
     <div class="user-badge">Logged in as <span id="hdr-user"></span></div>
   </header>
 
@@ -668,55 +882,70 @@ footer .footer-sep { color: var(--border); }
         <span class="scene-instr" id="scene-instr">—</span>
         <span class="scene-loc"   id="scene-loc">—</span>
         <span class="badge"       id="scene-badge"></span>
-        <!-- Colormap range slider (grayed out for RGB) -->
-        <div class="colorbar-control cb-disabled" id="colorbar-control">
-          <span class="colorbar-label-text">Range</span>
-          <div class="cb-vals-row">
-            <span id="cb-vmin-val">—</span>
-            <span id="cb-vmax-val">—</span>
-          </div>
-          <div class="range-wrap" id="range-wrap">
-            <div class="range-track-bg"></div>
-            <div class="range-track-fill" id="range-track-fill"></div>
-            <input type="range" id="cb-slider-a" oninput="onColorbarChange()">
-            <input type="range" id="cb-slider-b" oninput="onColorbarChange()">
-          </div>
-        </div>
+        <button class="erase-btn" id="erase-btn" onclick="setEraseMode(!eraseMode)" aria-pressed="false"
+                title="Eraser (E): outline part of a polygon to remove it">Eraser</button>
+        <label class="snap-toggle" title="Snap polygon edges to image pixel boundaries">
+          <input type="checkbox" id="snap-toggle-input" checked onchange="snapToPixels = this.checked">
+          Snap to pixels
+        </label>
+        <label class="cloud-toggle" id="cloud-toggle" title="Tint cloud and cloud-shadow pixels on every view">
+          <input type="checkbox" id="cloud-toggle-input" onchange="toggleCloudOverlay(this.checked)">
+          <span class="swatch"></span> Cloud overlay
+        </label>
       </div>
 
       <div class="image-area">
         <!-- Main drawing canvas -->
         <div class="canvas-wrapper" id="canvas-wrapper">
           <canvas id="canvas"></canvas>
+          <div class="hires-map" id="hires-map"></div>
           <div class="canvas-overlay-msg" id="canvas-msg"></div>
         </div>
 
-        <!-- Thumbnail strip (6 views, no polygon overlay) -->
+        <!-- Thumbnail strip (scrolls; drawn polygons are mirrored on every preview) -->
         <div class="thumb-strip" id="thumb-strip">
           <div class="thumb-item active" data-view="rgb"    onclick="switchView('rgb')">
             <img class="thumb-img" id="thumb-rgb" alt="RGB">
             <span class="thumb-label">RGB</span>
           </div>
           <div class="thumb-item" data-view="zscore" onclick="switchView('zscore')">
-            <img class="thumb-img" id="thumb-zscore" alt="Methane">
-            <span class="thumb-label">Methane</span>
+            <img class="thumb-img" id="thumb-zscore" alt="methane">
+            <span class="thumb-label">methane</span>
           </div>
-          <div class="thumb-item" data-view="dr"     onclick="switchView('dr')">
-            <img class="thumb-img" id="thumb-dr" alt="dR">
-            <span class="thumb-label">dR</span>
+          <div class="thumb-item" data-view="swir1" onclick="switchView('swir1')">
+            <img class="thumb-img" id="thumb-swir1" alt="SWIR1 band">
+            <span class="thumb-label" id="thumb-label-swir1">SWIR1</span>
+          </div>
+          <div class="thumb-item" data-view="swir2" onclick="switchView('swir2')">
+            <img class="thumb-img" id="thumb-swir2" alt="SWIR2 band">
+            <span class="thumb-label" id="thumb-label-swir2">SWIR2</span>
+          </div>
+          <div class="thumb-item" data-view="albedo" onclick="switchView('albedo')">
+            <img class="thumb-img" id="thumb-albedo" alt="Albedo">
+            <span class="thumb-label">Albedo</span>
           </div>
           <div class="thumb-item" data-view="ndvi"   onclick="switchView('ndvi')">
             <img class="thumb-img" id="thumb-ndvi" alt="NDVI">
             <span class="thumb-label">NDVI</span>
           </div>
-          <div class="thumb-item" data-view="cloud"  onclick="switchView('cloud')">
-            <img class="thumb-img" id="thumb-cloud" alt="Cloud">
-            <span class="thumb-label">Cloud</span>
+          <div class="thumb-item" data-view="hires" onclick="switchView('hires')">
+            <img class="thumb-img" id="thumb-hires" alt="High-resolution basemap">
+            <span class="thumb-label">Hi-res</span>
+          </div>
+          <div class="thumb-item" data-view="cloudmask" onclick="switchView('cloudmask')" style="display:none">
+            <img class="thumb-img" id="thumb-cloudmask" alt="Cloud mask">
+            <span class="thumb-label">Clouds</span>
           </div>
         </div>
       </div>
 
-      <div class="view-hint-bar" id="view-hint">True-colour composite (Red / Green / Blue)</div>
+      <div class="view-hint-bar" id="view-hint-bar">
+        <span id="view-hint">True-colour composite (Red / Green / Blue)</span>
+        <button class="info-btn" id="info-btn" onclick="toggleLayerInfo()"
+                title="How this layer is calculated" aria-label="How this layer is calculated"
+                aria-expanded="false" aria-controls="layer-info">i</button>
+        <div class="layer-info" id="layer-info" role="dialog" aria-label="Layer details" hidden></div>
+      </div>
     </div>
 
     <!-- Right: controls -->
@@ -727,32 +956,40 @@ footer .footer-sep { color: var(--border); }
         <div id="location-map"></div>
       </div>
 
-      <div>
+      <div class="howto-section">
         <div class="section-title">How to label</div>
         <div class="instructions">
           <ul>
-            <li><strong>Click</strong> to place polygon vertices</li>
+            <li><strong>Click</strong> to place polygon vertices, or <strong>click and drag</strong> to draw a freehand outline</li>
+            <li>With <strong>Snap to pixels</strong> on, outlines follow the image pixel edges</li>
             <li><strong>Double-click</strong> or click the first vertex ●&nbsp;to close</li>
             <li>Draw <strong>multiple polygons</strong> for multiple plumes</li>
+            <li>Click <strong>+</strong> next to a polygon to <strong>add to it</strong>: subsequent outlines you draw join that polygon (Esc to stop)</li>
             <li>Click a thumbnail to switch the active view</li>
             <li><span class="key">Esc</span> cancels the polygon in progress</li>
+            <li><span class="key">H</span> hides/shows drawn polygons</li>
+            <li><strong>Eraser</strong> (<span class="key">E</span>): outline the part of a polygon to remove; <strong>Undo</strong> reverses it</li>
           </ul>
         </div>
       </div>
 
       <div>
-        <div class="section-title">Polygons drawn <span id="poly-count">(0)</span></div>
+        <div class="section-title">Polygons drawn <span id="poly-count">(0)</span>
+          <span class="poly-toggle-all" id="poly-toggle-all" onclick="toggleAllPolys()"
+                title="Show/hide all polygons (H)" style="display:none">Hide all</span>
+        </div>
         <div class="polygon-list" id="polygon-list">
           <div class="empty-poly" id="empty-poly-msg">No polygons drawn yet.</div>
         </div>
         <button class="btn btn-ghost btn-sm"
                 style="margin-top:8px;width:100%"
                 onclick="undoLast()" id="btn-undo" disabled>
-          ↩ Undo last polygon
+          ↩ Undo
         </button>
       </div>
 
       <div class="submit-section">
+        <div class="cal-feedback" id="cal-feedback" hidden></div>
         <button class="no-plume-btn" id="no-plume-btn" onclick="toggleNoPlume()">
           ✕&nbsp; No plume visible
         </button>
@@ -766,7 +1003,7 @@ footer .footer-sep { color: var(--border); }
 
   <footer>
     <a href="https://fetch4.github.io" target="_blank"><img src="/static/fetch4_logo.png" onerror="this.style.display='none'" style="height:32px;width:auto;opacity:0.6" alt="FETCH4"></a>
-    <span><a href="https://fetch4.github.io" target="_blank">Part of the FETCH<sub>4</sub> project</a> <span class="footer-sep">·</span> <a href="https://alexjturner.github.io/" target="_blank">Alex Turner</a> <span class="footer-sep">·</span> <a href="/api/export/labels" target="_blank">Export labels (JSON)</a></span>
+    <span><a href="https://fetch4.github.io" target="_blank">Part of the FETCH<sub>4</sub> project</a> <span class="footer-sep">·</span> <a href="https://methanebench.github.io/" target="_blank">MethaneBench</a> <span class="footer-sep">·</span> <a href="/api/export/labels" target="_blank">Export labels (JSON)</a></span>
   </footer>
 </div>
 
@@ -775,7 +1012,121 @@ footer .footer-sep { color: var(--border); }
   <div class="done-card">
     <div class="done-icon">🎉</div>
     <h2>All done — thank you!</h2>
-    <p id="done-msg">You've labeled all available scenes. Your contributions will help train better methane detection models.</p>
+    <p id="done-msg">You've labeled all available scenes. Your contributions are greatly appreciated.</p>
+  </div>
+</div>
+
+<!-- ── Training / test messages ─────────────────────────────────────────── -->
+<div id="cal-modal" role="dialog" aria-modal="true" aria-labelledby="cal-modal-title">
+  <div class="done-card">
+    <h2 id="cal-modal-title"></h2>
+    <div id="cal-modal-body"></div>
+    <div class="cal-modal-actions">
+      <button class="btn btn-ghost" id="cal-modal-back" hidden>← Back</button>
+      <button class="btn btn-primary btn-full" id="cal-modal-btn" onclick="closeCalModal()">Continue</button>
+    </div>
+  </div>
+</div>
+<div id="rv-zoom" role="dialog" aria-modal="true" aria-label="Enlarged test scene" onclick="if (event.target === this) closeReviewZoom()">
+  <div class="zoom-card">
+    <div class="zoom-bar">
+      <span class="zoom-head" id="rv-zoom-head"></span><span class="spacer"></span>
+      <button class="btn btn-ghost on" id="rv-zoom-zscore" onclick="setReviewZoomView('zscore')">methane</button>
+      <button class="btn btn-ghost" id="rv-zoom-rgb" onclick="setReviewZoomView('rgb')">RGB</button>
+      <button class="btn btn-ghost" onclick="stepReviewZoom(-1)" aria-label="Previous scene">&larr;</button>
+      <button class="btn btn-ghost" onclick="stepReviewZoom(1)" aria-label="Next scene">&rarr;</button>
+      <button class="btn btn-ghost" onclick="closeReviewZoom()" aria-label="Close">&times;</button>
+    </div>
+    <canvas id="rv-zoom-canvas"></canvas>
+    <div class="zoom-bar"><span class="review-key" style="margin:0"><span class="ref"></span>Reference outline<span class="mine"></span>Your outline</span>
+      <span class="spacer"></span><span id="rv-zoom-meta"></span></div>
+    <div class="zoom-expl" id="rv-zoom-expl"></div>
+  </div>
+</div>
+
+<!-- ── Instructions ─────────────────────────────────────────────────────── -->
+<div id="instructions">
+  <div class="instr-card">
+    <h2>How to label methane plumes</h2>
+    <p class="lead">Please read this short guide before you start. You can reopen it any time with the
+      <strong>Instructions</strong> button in the top bar.</p>
+
+    <h3>Your task</h3>
+    <p>Each scene is a small patch of satellite imagery. For every scene, decide whether a methane plume is visible:</p>
+    <ul>
+      <li>If you see one or more plumes, <strong>draw a polygon around each plume</strong>, then click <strong>Submit</strong>.</li>
+      <li>If there is no plume, click <strong>No plume visible</strong>, then <strong>Submit</strong>.</li>
+    </ul>
+
+    <h3>The image views</h3>
+    <p>Click the thumbnails to the right of the main image to switch views. Your polygons stay in place when you switch layers and are also shown on the thumbnails. Scroll the thumbnail strip to see all the views.</p>
+    <table class="view-table">
+      <tr><td>RGB</td><td>True-colour image.</td></tr>
+      <tr><td>methane</td><td>methane signal: how unusual this image's shortwave-infrared band ratio (dR) is compared with the same place on other dates that year. Higher index values (red) mean a potentially higher methane concentration. New changes on the ground (new pads, ponds, wet soil, crops, cloud shadows) can also have a higher dR; compare plume shapes with other layers to confirm if it is a plume or not.</td></tr>
+      <tr><td>NDVI</td><td>Vegetation index (light grey = bare ground, green = vegetation). Use it to check whether a red methane feature just follows a field or other vegetation edge.</td></tr>
+      <tr><td>Hi-res</td><td>High-resolution basemap (Esri World Imagery) of the same area, for identifying surface features. Scroll to zoom and drag to pan. Please keep in mind the following:
+    <ul id="instr-hires-notes"></ul></td></tr>
+      <tr><td>Clouds</td><td>Cloud mask from the satellite product, shown only when available. Light areas are flagged as cloud or cloud shadow. Tick <strong>Cloud overlay</strong> above the image to show the cloud mask on all layers.</td></tr>
+    </table>
+    <p>Click the <strong>&#9432;</strong> button under the image to see how the current layer is calculated.</p>
+
+    <h3>Drawing polygons</h3>
+    <ol>
+      <li><strong>Click</strong> on the image to place each corner of the polygon, or <strong>click and drag</strong> to trace the plume outline freehand. Releasing the mouse closes a freehand outline. Each finished outline is redrawn along the edges of the image pixels it covers.</li>
+      <li><strong>Double-click</strong>, or click the first corner again, to close the polygon.</li>
+      <li>Draw a <strong>separate polygon for each plume</strong> if there is more than one.</li>
+      <li>To <strong>extend a polygon</strong>, click <strong>+</strong> next to the polygon you wish to add to in the polygon list. Then draw the extension area. The additional area does not necessarily have to touch the existing polygon (e.g. a plume signature can be interrupted by a cloud). Click <strong>+</strong> again or press <span class="key">Esc</span> to go back to drawing new polygons.</li>
+      <li>To trim a polygon, turn on <strong>Eraser</strong> (or press <span class="key">E</span>) and outline the part to remove by clicking or dragging. The erased pixels are removed from every visible polygon. A hole in the middle of a polygon is not allowed. Press <span class="key">E</span> again to go back to drawing.</li>
+      <li>Press <span class="key">Esc</span> to cancel an outline you are still drawing, or click <strong>Undo</strong> to reverse the last change.</li>
+    </ol>
+
+    <h3>Examples</h3>
+    <div class="example-grid">
+      <div class="example-card good">
+        <div class="example-img">
+          Example image coming soon
+          <img src="/static/tutorial/good_label.png" alt="Good label example" onerror="this.remove()">
+        </div>
+        <div class="example-body">
+          <span class="example-tag">Good label</span>
+          <p>The polygon follows the edge of the plume closely and includes the whole plume without much background.</p>
+        </div>
+      </div>
+      <div class="example-card bad">
+        <div class="example-img">
+          Example image coming soon
+          <img src="/static/tutorial/bad_label_too_large.png" alt="Polygon too large example" onerror="this.remove()">
+        </div>
+        <div class="example-body">
+          <span class="example-tag">Bad label: too large</span>
+          <p>The polygon reaches well past the plume boundary and includes a lot of background. Keep the outline tight to the plume.</p>
+        </div>
+      </div>
+      <div class="example-card bad">
+        <div class="example-img">
+          Example image coming soon
+          <img src="/static/tutorial/bad_label_not_plume.png" alt="Non-plume area labeled example" onerror="this.remove()">
+        </div>
+        <div class="example-body">
+          <span class="example-tag">Bad label: not a plume</span>
+          <p>The polygon covers something that is not a plume. This could be a surface feature, cloud edge, or noise. Check the other views before finalizing the label.</p>
+        </div>
+      </div>
+      <div class="example-card ambiguous">
+        <div class="example-img">
+          Example image coming soon
+          <img src="/static/tutorial/ambiguous_no_plume.png" alt="Ambiguous methane signal with no plume example" onerror="this.remove()">
+        </div>
+        <div class="example-body">
+          <span class="example-tag">Ambiguous: no plume</span>
+          <p>The methane layer can show red patches when there is no plume. Surface features, wet or disturbed ground, cloud and shadow edges, and changes between acquisitions can all look like methane. Use the other layers to determine if it is a plume or not. If there is no plume, choose <strong>No plume visible</strong>.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="instr-actions">
+      <button class="btn btn-primary" onclick="closeInstructions()">Okay, I'm ready!</button>
+    </div>
   </div>
 </div>
 
@@ -787,16 +1138,117 @@ footer .footer-sep { color: var(--border); }
 
 <script>
 // ── Constants ───────────────────────────────────────────────────────────
-const VIEWS = ['rgb', 'zscore', 'dr', 'ndvi', 'cloud'];
+const VIEWS = ['rgb', 'zscore', 'swir1', 'swir2', 'albedo', 'ndvi', 'hires', 'cloudmask'];
+// Sensor band names of the two SWIR channels
+const SWIR_BANDS = {
+  sentinel2:  {swir1: 'B11', swir2: 'B12'},
+  landsat_89: {swir1: 'B6',  swir2: 'B7'},
+  landsat_45: {swir1: 'B5',  swir2: 'B7'},
+};
+const swirBand = view => (SWIR_BANDS[currentScene?.instrument] || {})[view] || view.toUpperCase();
 const VIEW_HINTS = {
   rgb:    'True-colour composite (Red / Green / Blue)',
-  zscore: 'Methane proxy: dR vs. same-year background — red = anomalously high SWIR absorption, likely methane plume',
-  dr:     'dR = (SWIR1−SWIR2)/(SWIR1+SWIR2) — raw methane proxy; red = positive dR (potential absorption)',
-  ndvi:   'NDVI = (NIR−Red)/(NIR+Red) — vegetation index (tan = bare soil, green = vegetation)',
-  cloud:  'Approximate cloud likelihood (visible-band brightness) — light grey regions are likely cloudy',
+  zscore: 'methane = dR on this date vs. the same pixel on other dates that year — red = unusually strong SWIR2 absorption, possible methane',
+  swir1:  () => `${swirBand('swir1')} (SWIR1, ~1.6 µm) reflectance — weak methane absorption; compare with ${swirBand('swir2')}`,
+  swir2:  () => `${swirBand('swir2')} (SWIR2, ~2.2 µm) reflectance — methane absorbs here, so a plume can look slightly darker than in ${swirBand('swir1')}`,
+  albedo: 'Broadband shortwave albedo (0 to 0.5) — dark surfaces give noisier methane values; bright edges can cause false features',
+  ndvi:   'NDVI = (NIR−Red)/(NIR+Red) — vegetation index (light grey = bare ground, green = vegetation)',
+  hires:  'High-resolution basemap (Esri World Imagery) — context only, NOT from the scene date; scroll to zoom, drag to pan',
+  cloudmask: 'Cloud mask from the satellite product (Cloud Score+ / Landsat QA) — light = cloud or shadow',
 };
+// Hi-res basemap caveats: shown in both the instructions panel and the (i) panel
+const HIRES_NOTES = `
+      <li><strong>Not from the scene date:</strong> the basemap is a mosaic of images from different dates, often
+      years apart from the satellite scene, so features on the ground may differ from those on the scene date.</li>
+      <li><strong>Approximate position:</strong> the scene is on a UTM grid and the basemap on a web map
+      projection, so the scene outline (dashed) and your polygons can be offset by up to a few tens of
+      metres, about one or two image pixels, mostly near the edges.</li>
+      <li><strong>Resolution varies:</strong> about 0.3&ndash;1 m in most places, coarser in some remote areas.
+      Zooming in past the available detail shows a "Map data not yet available" tag.</li>
+      <li><strong>Context only:</strong> use this layer to identify surface features
+      (pads, tanks, pits, roads, fields) that could explain a potential methane feature. You cannot draw on this view;
+      your polygons are shown as outlines.</li>`;
+document.getElementById('instr-hires-notes').innerHTML = HIRES_NOTES;
+// Shown by the (i) button under the image: how each layer is calculated
+const BAND_TABLE = (rows) => `<table><tr><th></th><th>Sentinel-2</th><th>Landsat 8/9</th><th>Landsat 4/5</th></tr>${
+  rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table>`;
+const SOURCE_NOTE = `<p>All layers use top-of-atmosphere reflectance from Google Earth Engine at each sensor's native
+  resolution (Sentinel-2 10 to 20 m, Landsat 30 m). Sentinel-2 and Landsat 4/5 reflectances are adjusted to match
+  Landsat 8/9 using the cross-sensor regressions of Chastain et al. (2019).</p>`;
+const VIEW_INFO = {
+  rgb: `<h4>RGB (true colour)</h4>
+    <p>Red, green and blue reflectances are used to show a true-colour image.</p>
+    ${BAND_TABLE([['Red', 'B4', 'B4', 'B3'], ['Green', 'B3', 'B3', 'B2'], ['Blue', 'B2', 'B2', 'B1']])}${SOURCE_NOTE}`,
+  zscore: `<h4>methane (dR anomaly vs. same-year background)</h4>
+    <p>First we calculate the band ratio <code>dR = (SWIR1 &minus; SWIR2) / (SWIR1 + SWIR2)</code> for every
+    acquisition of this site.</p>
+    ${BAND_TABLE([['SWIR1 (~1.6 &micro;m)', 'B11', 'B6', 'B5'], ['SWIR2 (~2.2 &micro;m)', 'B12', 'B7', 'B7']])}
+    <p>Methane absorbs sunlight more in SWIR2 than in SWIR1, so in a plume SWIR2 is darker
+    and dR goes up. The ground has its own dR features too; in order to remove these we compare each pixel with
+    other acquisitions from the same year:</p>
+    <p><code>methane = (dR(this date) &minus; mean dR) / standard deviation of dR</code>, with the mean and standard
+    deviation taken per pixel over the other same-year acquisitions (all years if there are fewer than 5).
+    Cloud masked pixels in those other acquisitions are ignored, and pixels with fewer than 3 clear
+    background values are left blank.</p>
+    <p>The colour range is fixed at &plusmn;3 standard deviations: red means dR is unusually high for that pixel
+    (methane-like absorption), blue unusually low, white typical.</p>
+    <p>Anything that changed on the ground compared with the rest of the year (new pads or ponds, wet soil after
+    rain, crops, flare smoke, cloud shadows) also shows up. Pixels that barely vary during the year can turn red or blue
+    from small changes, so look for a coherent plume shape (a diffuse streak or fan from a point) that does not match
+    anything in RGB or the hi-res imagery, rather than isolated red pixels.</p>${SOURCE_NOTE}`,
+  swir1: `<h4>SWIR1 band (~1.6 &micro;m)</h4>
+    <p>Reflectance in the shorter-wave infrared band on its own, in grey, stretched between its 2nd and 98th
+    percentile in this scene.</p>
+    ${BAND_TABLE([['SWIR1 (~1.6 &micro;m)', 'B11', 'B6', 'B5']])}
+    <p>Methane absorbs only weakly here, so this band mostly shows the surface. Flip between SWIR1 and SWIR2: a
+    plume is a feature that is darker in SWIR2 but not in SWIR1. Something dark or bright in both bands is
+    on the surface.</p>${SOURCE_NOTE}`,
+  swir2: `<h4>SWIR2 band (~2.2 &micro;m)</h4>
+    <p>Reflectance in the longer-wave infrared band on its own, in grey, stretched between its 2nd and 98th
+    percentile in this scene.</p>
+    ${BAND_TABLE([['SWIR2 (~2.2 &micro;m)', 'B12', 'B7', 'B7']])}
+    <p>Methane absorbs strongly here, so a plume makes this band slightly darker. The effect is small
+      and usually only visible in the methane layer, but large plumes over bright ground can be seen here too.</p>${SOURCE_NOTE}`,
+  albedo: `<h4>Albedo (broadband shortwave)</h4>
+    <p>The fraction of sunlight reflected across the whole shortwave range using the formula from Liang (2001):</p>
+    <p><code>albedo = 0.356&middot;Blue + 0.130&middot;Red + 0.373&middot;NIR + 0.085&middot;SWIR1 + 0.072&middot;SWIR2 &minus; 0.0018</code></p>
+    ${BAND_TABLE([['Blue', 'B2', 'B2', 'B1'], ['Red', 'B4', 'B4', 'B3'], ['NIR', 'B8', 'B5', 'B4'],
+                  ['SWIR1', 'B11', 'B6', 'B5'], ['SWIR2', 'B12', 'B7', 'B7']])}
+    <p>Shown on a fixed scale from 0 (dark blue) to 0.5 (yellow), so scenes can be compared. This is calculated from
+    top-of-atmosphere rather than surface reflectance, so it is an approximation.</p>
+    <p>Over dark surfaces (water, dense vegetation, dark rock) little light returns in the SWIR, so the methane
+    layer is noisier and false features are more likely. Sharp changes in brightness (field edges, roads, pads)
+    can also show up as methane features.</p>${SOURCE_NOTE}`,
+  ndvi: `<h4>NDVI (vegetation index)</h4>
+    <p><code>NDVI = (NIR &minus; Red) / (NIR + Red)</code>, shown from 0 (light grey, bare ground) to 0.8 (green,
+    dense vegetation).</p>
+    ${BAND_TABLE([['NIR', 'B8', 'B5', 'B4'], ['Red', 'B4', 'B4', 'B3']])}
+    <p>Use NDVI to check whether a red methane feature just follows a field or other vegetation edge.</p>${SOURCE_NOTE}`,
+  hires: `<h4>Hi-res basemap (Esri World Imagery)</h4>
+    <p>A high-resolution aerial/satellite basemap loaded from Esri for the same area as the scene. Scroll
+    to zoom and drag to pan. It opens at the same scale and extent as the other layers; the dashed square is the
+    scene's footprint.</p>
+    <ul>${HIRES_NOTES}</ul>
+    <p>Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community.</p>`,
+  cloudmask: `<h4>Cloud mask</h4>
+    <p>Pixels flagged as cloud or cloud shadow are light coloured, while clear pixels are dark.</p>
+    <p><b>Sentinel-2:</b> Cloud Score+ (<code>cs_cdf</code> below 0.60, GEE's recommended threshold).<br>
+    <b>Landsat:</b> USGS CFMask <code>QA_PIXEL</code> bits 1&ndash;4 (dilated cloud, cirrus, cloud, cloud shadow).</p>
+    <p>Toggle <b>Cloud overlay</b>
+    to show the cloud mask on every layer. Note that clouds and their shadows can create false methane features.</p>`,
+};
+
 const POLY_COLORS  = ['#ff453a','#30d158','#0a84ff','#ff9f0a','#bf5af2','#5ac8fa','#ff6b81','#4cd964'];
+const plumeOrder = () => [...new Set(polyPlume)];   // plume ids in order of first appearance
+const plumeColor = id => POLY_COLORS[plumeOrder().indexOf(id) % POLY_COLORS.length];
+const polyColor  = i  => plumeColor(polyPlume[i]);
 const CLOSE_RADIUS = 12;
+const ERASE_COLOR  = '#ff9f0a';   // eraser outline (orange)
+const MIN_DISPLAY_BOX = 320; // smallest image area (px); below this the page scrolls
+const MAX_DISPLAY_BOX = 900; // largest image area (px), for big monitors
+const DRAG_START_PX = 5;     // movement before a press becomes a freehand drag
+const FREEHAND_STEP = 2;     // min spacing (display px) between recorded freehand points
+const SIMPLIFY_PX   = 1.5;   // Douglas-Peucker tolerance for freehand outlines (display px)
 
 // ── State ───────────────────────────────────────────────────────────────
 let userId         = null;
@@ -804,10 +1256,24 @@ let currentScene   = null;
 let activeView     = 'rgb';
 let imageCache     = {};     // view → HTMLImageElement
 let completedPolys = [];     // [[{x,y},...], ...]  display coords
+let polyVisible    = [];     // parallel to completedPolys: true = drawn on canvas
+let polyPlume      = [];     // parallel to completedPolys: plume id (parts of one plume share it)
+let nextPlumeId    = 0;
+let addTarget      = null;   // plume id that new outlines are merged into (null = new plume)
+let sceneTimer     = null;   // {start, active, last}: time on the current scene (ms)
+let pressStart     = null;   // mousedown point while a freehand drag may start
+let freehandActive = false;  // true while drawing a freehand outline
+let suppressClick  = false;  // swallow the click that ends a freehand drag
+let snapToPixels   = true;   // replace closed polygons with their pixel-boundary outline
 let currentPoly    = [];
+let eraseMode      = false;  // outlines remove pixels from polygons instead of adding one
+let polyHistory    = [];     // snapshots of {polys, vis, ids} before each change, for Undo
 let mousePos       = {x: 0, y: 0};
 let noPlume        = false;
 let labelCount     = 0;
+let showCloudOverlay = false;  // user preference, kept across scenes
+let cloudOverlayImg  = null;   // per-scene RGBA overlay (null if no cloud mask)
+let displayBox       = 0;      // side of the square image area (px), fitted to the window
 
 const canvas = document.getElementById('canvas');
 const ctx    = canvas.getContext('2d');
@@ -860,6 +1326,7 @@ async function startLabeling() {
 
     document.getElementById('welcome').style.display = 'none';
     document.getElementById('app').style.display     = 'flex';
+    if (!hasSeenInstructions()) showInstructions();
     initMap();
     await loadNextScene();
   } catch (e) {
@@ -884,8 +1351,8 @@ async function loadNextScene() {
     if (data.done) { showDone(data.message); return; }
 
     currentScene = data;
+    if (!data.is_calibration) updateResultsBtn();
     imageCache   = {};
-    initColorbar(data.view_ranges || {});
 
     // Pre-load all view images
     for (const [view, src] of Object.entries(data.images)) {
@@ -895,10 +1362,14 @@ async function loadNextScene() {
       imageCache[view] = img;
     }
 
-    canvas.width  = data.img_width;
-    canvas.height = data.img_height;
-    // Lock thumb strip to canvas height so they align exactly
-    document.getElementById('thumb-strip').style.height = data.img_height + 'px';
+    cloudOverlayImg = null;
+    if (data.cloud_overlay) {
+      const ov = new Image();
+      ov.src   = data.cloud_overlay;
+      await new Promise(r => { ov.onload = r; ov.onerror = r; });
+      cloudOverlayImg = ov;
+    }
+    document.getElementById('cloud-toggle').classList.toggle('available', !!cloudOverlayImg);
 
     // Update scene metadata
     document.getElementById('scene-date').textContent  = data.date;
@@ -906,15 +1377,28 @@ async function loadNextScene() {
     document.getElementById('scene-loc').textContent   =
       `${data.clat.toFixed(4)}°N, ${data.clon.toFixed(4)}°E`;
     const badge = document.getElementById('scene-badge');
-    if (data.is_calibration) {
+    if (data.is_calibration && data.calibration) {
+      const c = data.calibration;
+      badge.textContent = `★ ${c.phase === 'training' ? 'Training' : 'Test'} ${c.phase_index + 1}/${c.phase_total}`;
+      badge.className = 'badge badge-cal';
+      if (c.phase_index === 0) showPhaseIntro(c);
+    } else if (data.is_calibration) {
       badge.textContent = '★ Calibration'; badge.className = 'badge badge-cal';
     } else {
       badge.textContent = 'Random';        badge.className = 'badge badge-rand';
     }
 
+    // Scale the scene to fit the image area (keeps aspect ratio); after the toolbar text is set,
+    // since the toolbar wraps and its height takes from the image area
+    fitDisplayBox();
+    sizeCanvas();
+
+    document.getElementById('thumb-hires').src = hiresThumbUrl(data);
+    if (activeView !== 'hires' && !imageCache[activeView]) activeView = 'rgb';   // e.g. no cloud mask in this scene
     updateThumbnails();
     switchView(activeView);
     updateMap(data.clat, data.clon);
+    startSceneTimer();
   } catch (e) {
     alert('Failed to load scene: ' + e.message);
   } finally {
@@ -922,9 +1406,85 @@ async function loadNextScene() {
   }
 }
 
+// ── Time on scene ───────────────────────────────────────────────────────
+function startSceneTimer() {
+  const now = performance.now();
+  sceneTimer = {start: now, active: 0, last: now};
+}
+function tickSceneTimer() {
+  if (!sceneTimer) return;
+  const now = performance.now();
+  const popup = document.getElementById('cal-modal').classList.contains('visible')
+             || document.getElementById('instructions').classList.contains('visible');
+  if (document.visibilityState === 'visible' && !popup) sceneTimer.active += now - sceneTimer.last;
+  sceneTimer.last = now;
+}
+setInterval(tickSceneTimer, 500);
+document.addEventListener('visibilitychange', tickSceneTimer);
+function sceneTime() {
+  if (!sceneTimer) return {total: null, active: null};
+  tickSceneTimer();
+  return {total: (performance.now() - sceneTimer.start) / 1000, active: sceneTimer.active / 1000};
+}
+
 function formatInstr(key) {
   return {landsat_45:'Landsat 4/5', landsat_89:'Landsat 8/9', sentinel2:'Sentinel-2'}[key] || key;
 }
+
+// ── Image area sizing ───────────────────────────────────────────────────
+// The image area is the largest square that fits the window beside the
+// thumbnail strip and controls panel, so the whole labeler fits on screen.
+function fitDisplayBox() {
+  const strip   = document.getElementById('thumb-strip');
+  const main    = document.querySelector('main');
+  const cs      = getComputedStyle(main);
+  const padX    = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.columnGap || 0);
+  const padY    = parseFloat(cs.paddingTop)  + parseFloat(cs.paddingBottom);
+  const availW  = window.innerWidth - padX - strip.offsetWidth
+                - document.querySelector('.controls-panel').offsetWidth - 4;   // 4 = panel borders
+  const chromeH = document.querySelector('header').offsetHeight
+                + (document.querySelector('#app > footer')?.offsetHeight || 0);   // page header + footer
+  // The toolbar above the image wraps to the image width, so its height depends on the box
+  // size: size once, then again with the wrapped toolbar's height
+  for (let pass = 0; pass < 2; pass++) {
+    const availH = window.innerHeight - padY - chromeH
+                 - document.querySelector('.scene-meta').offsetHeight
+                 - document.getElementById('view-hint-bar').offsetHeight - 4;
+    displayBox = Math.round(Math.min(MAX_DISPLAY_BOX, Math.max(MIN_DISPLAY_BOX, Math.min(availW, availH))));
+    document.documentElement.style.setProperty('--display-box', displayBox + 'px');
+  }
+  const panelH = window.innerHeight - padY - chromeH - 2;
+  document.documentElement.style.setProperty('--panel-max-h', Math.max(panelH, 420) + 'px');
+}
+
+// Size the canvas for the current scene; polygons are kept in display
+// coordinates, so rescale any already drawn when the size changes.
+function sizeCanvas() {
+  if (!currentScene) return;
+  const fit  = displayBox / Math.max(currentScene.orig_width, currentScene.orig_height);
+  const newW = Math.round(currentScene.orig_width * fit);
+  if (canvas.width && newW !== canvas.width) {
+    const k = newW / canvas.width;
+    const scale = poly => poly.forEach(p => { p.x *= k; p.y *= k; });
+    completedPolys.forEach(scale);
+    polyHistory.forEach(h => h.polys.forEach(scale));
+    scale(currentPoly);
+  }
+  canvas.width  = newW;
+  canvas.height = Math.round(currentScene.orig_height * fit);
+}
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (!currentScene) return;
+    fitDisplayBox();
+    sizeCanvas();
+    if (activeView === 'hires') showHiresMap();
+    redraw();
+  }, 100);
+});
 
 // ── Thumbnails ──────────────────────────────────────────────────────────
 function updateThumbnails() {
@@ -932,29 +1492,111 @@ function updateThumbnails() {
     const img = document.getElementById(`thumb-${view}`);
     if (img && imageCache[view]) img.src = imageCache[view].src;
     const item = document.querySelector(`.thumb-item[data-view="${view}"]`);
-    if (item) item.classList.toggle('active', view === activeView);
+    if (item) {
+      item.classList.toggle('active', view === activeView);
+      if (view === 'cloudmask') item.style.display = imageCache[view] ? '' : 'none';
+      if (view === activeView) {   // keep the active preview in view (scroll the strip only, not the page)
+        const strip = document.getElementById('thumb-strip');
+        const s = strip.getBoundingClientRect(), r = item.getBoundingClientRect();
+        if (r.top < s.top) strip.scrollTop -= s.top - r.top + 6;
+        else if (r.bottom > s.bottom) strip.scrollTop += r.bottom - s.bottom + 6;
+      }
+    }
+  });
+  ['swir1', 'swir2'].forEach(v => { document.getElementById(`thumb-label-${v}`).textContent = swirBand(v); });
+}
+
+// Every preview mirrors the visible polygons and any reference outline, as an SVG over the image.
+// Polygons are in canvas display coordinates, so the SVG's viewBox is the canvas size.
+let thumbOvSig = '';
+function updateThumbOverlays() {
+  const W = canvas.width, H = canvas.height;
+  const pts = ring => ring.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  let svg = '';
+  completedPolys.forEach((poly, i) => {
+    if (!polyVisible[i] || poly.length < 3) return;
+    const c = polyColor(i);
+    svg += `<polygon points="${pts(poly.map(p => [p.x, p.y]))}" fill="${c}40" stroke="${c}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  });
+  if (calFeedback && calFeedback.outlines && currentScene) {
+    const sc = W / currentScene.orig_width;
+    calFeedback.outlines.forEach(o => {
+      if (o.ring.length < 3) return;
+      svg += `<polygon points="${pts(o.ring.map(p => [p[0] * sc, p[1] * sc]))}" fill="none" stroke="#ffd60a" stroke-width="1.5" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`;
+    });
+  }
+  const sig = `${W}x${H}|${svg}`;
+  if (sig === thumbOvSig) return;   // redraw runs on every mouse move: only touch the DOM on changes
+  thumbOvSig = sig;
+  document.querySelectorAll('.thumb-ov').forEach(el => {
+    el.setAttribute('viewBox', `0 0 ${W || 1} ${H || 1}`);
+    el.innerHTML = svg;
   });
 }
+// Wrap each preview image in a frame with an (empty) overlay
+document.querySelectorAll('.thumb-img').forEach(img => {
+  const frame = document.createElement('div');
+  frame.className = 'thumb-frame';
+  img.replaceWith(frame);
+  frame.appendChild(img);
+  frame.insertAdjacentHTML('beforeend',
+    '<svg class="thumb-ov" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg>');
+});
 
 // ── View switching ──────────────────────────────────────────────────────
 function switchView(view) {
-  if (!imageCache[view]) return;
+  if (view !== 'hires' && !imageCache[view]) return;
   activeView = view;
-  document.getElementById('view-hint').textContent = VIEW_HINTS[view] || '';
+  const hint = VIEW_HINTS[view];
+  document.getElementById('view-hint').textContent = (typeof hint === 'function' ? hint() : hint) || '';
+  if (!document.getElementById('layer-info').hidden) showLayerInfo();
+  if (view === 'hires') showHiresMap(); else hideHiresMap();
   updateThumbnails();
-  updateColorbarForView(view);
   redraw();
 }
 
+// ── Layer info panel ────────────────────────────────────────────────────
+function showLayerInfo() {
+  document.getElementById('layer-info').innerHTML = VIEW_INFO[activeView] || '';
+}
+function toggleLayerInfo(force) {
+  const panel = document.getElementById('layer-info');
+  const open  = force !== undefined ? force : panel.hidden;
+  if (open) showLayerInfo();
+  panel.hidden = !open;
+  document.getElementById('info-btn').setAttribute('aria-expanded', String(open));
+}
+document.addEventListener('keydown', e => {   // Escape closes the panel without cancelling a polygon
+  if (e.key === 'Escape' && !document.getElementById('layer-info').hidden) {
+    toggleLayerInfo(false);
+    e.stopImmediatePropagation();
+  }
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('#layer-info, #info-btn')) toggleLayerInfo(false);
+});
+
 // ── Canvas drawing ──────────────────────────────────────────────────────
+function toggleCloudOverlay(on) {
+  showCloudOverlay = on;
+  redraw();
+}
+
 function redraw() {
+  updateThumbOverlays();
+  if (activeView === 'hires') { drawHiresOverlays(); return; }
   if (!imageCache[activeView]) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(imageCache[activeView], 0, 0);
+  ctx.imageSmoothingEnabled = false;   // keep native pixels crisp when scaling
+  ctx.drawImage(imageCache[activeView], 0, 0, canvas.width, canvas.height);
+  if (showCloudOverlay && cloudOverlayImg && activeView !== 'cloudmask') {
+    ctx.drawImage(cloudOverlayImg, 0, 0, canvas.width, canvas.height);
+  }
 
   // Completed polygons
   completedPolys.forEach((poly, i) => {
-    const color = POLY_COLORS[i % POLY_COLORS.length];
+    if (!polyVisible[i]) return;
+    const color = polyColor(i);
     ctx.beginPath();
     ctx.moveTo(poly[0].x, poly[0].y);
     poly.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
@@ -965,13 +1607,46 @@ function redraw() {
     ctx.lineWidth   = 2;
     ctx.setLineDash([]);
     ctx.stroke();
-    poly.forEach(p => {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.fill();
-    });
+    if (poly.length <= 12) {        // skip dots on snapped / freehand outlines
+      poly.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+      });
+    }
   });
+
+  // Reference outline(s) shown after a training answer (dashed yellow, dark halo for contrast)
+  if (calFeedback && calFeedback.outlines && currentScene) {
+    const sc = canvas.width / currentScene.orig_width;
+    calFeedback.outlines.forEach(o => {
+      if (o.ring.length < 3) return;
+      [['rgba(0,0,0,0.75)', 4, []], ['#ffd60a', 2, [6, 4]]].forEach(([col, w, dash]) => {
+        ctx.beginPath();
+        ctx.moveTo(o.ring[0][0] * sc, o.ring[0][1] * sc);
+        o.ring.slice(1).forEach(p => ctx.lineTo(p[0] * sc, p[1] * sc));
+        ctx.closePath();
+        ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash); ctx.stroke();
+      });
+    });
+    ctx.setLineDash([]);
+  }
+
+  // In-progress freehand outline (eraser outlines are orange and shaded)
+  const drawCol = eraseMode ? ERASE_COLOR : addTarget !== null ? plumeColor(addTarget) : '#ffffff';
+  if (freehandActive && currentPoly.length > 1) {
+    ctx.beginPath();
+    ctx.moveTo(currentPoly[0].x, currentPoly[0].y);
+    currentPoly.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+    if (eraseMode) { ctx.fillStyle = ERASE_COLOR + '40'; ctx.fill(); }
+    ctx.strokeStyle = drawCol;
+    ctx.lineWidth   = 1.5;
+    ctx.setLineDash(eraseMode ? [5, 4] : []);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    return;
+  }
 
   // In-progress polygon
   if (currentPoly.length > 0) {
@@ -980,7 +1655,7 @@ function redraw() {
     currentPoly.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
     ctx.lineTo(mousePos.x, mousePos.y);
     ctx.setLineDash([5, 4]);
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = drawCol;
     ctx.lineWidth   = 1.5;
     ctx.stroke();
     ctx.setLineDash([]);
@@ -988,7 +1663,7 @@ function redraw() {
     currentPoly.forEach((p, i) => {
       ctx.beginPath();
       ctx.arc(p.x, p.y, i === 0 ? 6 : 4, 0, Math.PI * 2);
-      ctx.fillStyle   = i === 0 ? '#ffff00' : '#ffffff';
+      ctx.fillStyle   = i === 0 ? '#ffff00' : drawCol;
       ctx.strokeStyle = '#00000088';
       ctx.lineWidth   = 1;
       ctx.fill();
@@ -1015,20 +1690,75 @@ function canvasPoint(e) {
   return {x: e.clientX - rect.left, y: e.clientY - rect.top};
 }
 
+// Douglas-Peucker simplification of a point list
+function simplifyPath(pts, eps) {
+  if (pts.length < 3) return pts;
+  const a = pts[0], b = pts[pts.length - 1];
+  const len = Math.hypot(b.x - a.x, b.y - a.y) || 1e-9;
+  let maxD = -1, idx = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const d = Math.abs((b.x - a.x) * (a.y - pts[i].y) - (a.x - pts[i].x) * (b.y - a.y)) / len;
+    if (d > maxD) { maxD = d; idx = i; }
+  }
+  if (maxD <= eps) return [a, b];
+  return simplifyPath(pts.slice(0, idx + 1), eps).slice(0, -1)
+    .concat(simplifyPath(pts.slice(idx), eps));
+}
+
+// Simplify a closed outline: split it at the point farthest from the start, so
+// an outline that ends where it began is not collapsed to its two end points
+function simplifyLoop(pts, eps) {
+  if (pts.length < 4) return pts;
+  let far = 1;
+  pts.forEach((p, i) => { if (dist(p, pts[0]) > dist(pts[far], pts[0])) far = i; });
+  return simplifyPath(pts.slice(0, far + 1), eps).slice(0, -1)
+    .concat(simplifyPath(pts.slice(far), eps));
+}
+
+// Press-and-drag draws a freehand outline (only when no click-polygon is in progress)
+canvas.addEventListener('mousedown', e => {
+  if (!currentScene || calFeedback || e.button !== 0 || currentPoly.length > 0) return;
+  pressStart = canvasPoint(e);
+});
+
 canvas.addEventListener('mousemove', e => {
   mousePos = canvasPoint(e);
+  if (pressStart && (e.buttons & 1)) {
+    if (!freehandActive && dist(mousePos, pressStart) >= DRAG_START_PX) {
+      freehandActive = true;
+      currentPoly    = [pressStart];
+      if (!eraseMode) { noPlume = false; updateNoPlumeBtn(); }
+    }
+    if (freehandActive) {
+      if (dist(mousePos, currentPoly[currentPoly.length - 1]) >= FREEHAND_STEP) currentPoly.push(mousePos);
+      redraw();
+      return;
+    }
+  }
   if (currentPoly.length > 0) redraw();
 });
 
+document.addEventListener('mouseup', () => {
+  pressStart = null;
+  if (!freehandActive) return;
+  freehandActive = false;
+  suppressClick  = true;          // the click event fires right after mouseup
+  setTimeout(() => { suppressClick = false; }, 0);
+  const pts = simplifyLoop(currentPoly, SIMPLIFY_PX);
+  // drop a duplicated end point if the outline was closed by hand
+  if (pts.length > 3 && dist(pts[0], pts[pts.length - 1]) < FREEHAND_STEP) pts.pop();
+  currentPoly = pts;
+  closePoly();                    // < 3 points is discarded by closePoly
+});
+
 canvas.addEventListener('click', e => {
-  if (!currentScene) return;
+  if (!currentScene || calFeedback || suppressClick) return;
   const pt = canvasPoint(e);
   if (currentPoly.length >= 3 && dist(pt, currentPoly[0]) < CLOSE_RADIUS) {
     closePoly(); return;
   }
   currentPoly.push(pt);
-  noPlume = false;
-  updateNoPlumeBtn();
+  if (!eraseMode) { noPlume = false; updateNoPlumeBtn(); }
   redraw();
 });
 
@@ -1040,26 +1770,251 @@ canvas.addEventListener('dblclick', e => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { currentPoly = []; redraw(); }
+  if (e.key === 'Escape') {
+    if (!currentPoly.length && addTarget !== null) setAddTarget(null);
+    currentPoly = []; freehandActive = false; pressStart = null; redraw();
+  }
+  if ((e.key === 'h' || e.key === 'H') && currentScene
+      && !e.target.matches('input, textarea, select')) toggleAllPolys();
+  if ((e.key === 'e' || e.key === 'E') && currentScene
+      && !e.target.matches('input, textarea, select')) setEraseMode(!eraseMode);
 });
+
+// ── Pixel snapping ───────────────────────────────────────────────────────
+function pointInPoly(x, y, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+// Image pixels (W*H, row-major) whose centres fall inside a display-space polygon.
+// A polygon too small to cover any pixel centre keeps the pixel under its centroid.
+function polyMask(poly) {
+  const W = currentScene.orig_width, H = currentScene.orig_height;
+  const sx = canvas.width / W, sy = canvas.height / H;
+  const mask = new Uint8Array(W * H);
+  const xs = poly.map(p => p.x), ys = poly.map(p => p.y);
+  const x0 = Math.max(0, Math.floor(Math.min(...xs) / sx)), x1 = Math.min(W - 1, Math.floor(Math.max(...xs) / sx));
+  const y0 = Math.max(0, Math.floor(Math.min(...ys) / sy)), y1 = Math.min(H - 1, Math.floor(Math.max(...ys) / sy));
+  if (x1 < x0 || y1 < y0) return mask;
+  let n = 0;
+  for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+    if (pointInPoly((i + 0.5) * sx, (j + 0.5) * sy, poly)) { mask[j * W + i] = 1; n++; }
+  }
+  if (n === 0) {
+    const cx = xs.reduce((a, b) => a + b) / xs.length, cy = ys.reduce((a, b) => a + b) / ys.length;
+    const i = Math.min(x1, Math.max(x0, Math.floor(cx / sx)));
+    const j = Math.min(y1, Math.max(y0, Math.floor(cy / sy)));
+    mask[j * W + i] = 1;
+  }
+  return mask;
+}
+
+// Outline(s) of a pixel mask as display-space polygons: one per connected blob
+// (pixels touching only at a corner become separate blobs; holes are dropped).
+function maskOutlines(mask) {
+  const w = currentScene.orig_width, h = currentScene.orig_height;
+  const sx = canvas.width / w, sy = canvas.height / h;
+  const x0 = 0, y0 = 0;
+  const f = (i, j) => i >= 0 && j >= 0 && i < w && j < h && mask[j * w + i] === 1;
+
+  // Directed boundary edges, clockwise on screen (filled pixel on the right)
+  const edges = [], outgoing = new Map();
+  const key = (i, j) => j * (w + 1) + i;
+  const addEdge = (ai, aj, bi, bj) => {
+    const e = {a: [ai, aj], b: [bi, bj], used: false};
+    edges.push(e);
+    const k = key(ai, aj);
+    if (!outgoing.has(k)) outgoing.set(k, []);
+    outgoing.get(k).push(e);
+  };
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    if (!f(i, j)) continue;
+    if (!f(i, j - 1)) addEdge(i, j, i + 1, j);
+    if (!f(i + 1, j)) addEdge(i + 1, j, i + 1, j + 1);
+    if (!f(i, j + 1)) addEdge(i + 1, j + 1, i, j + 1);
+    if (!f(i - 1, j)) addEdge(i, j + 1, i, j);
+  }
+
+  const loops = [];
+  for (const start of edges) {
+    if (start.used) continue;
+    const loop = [start.a];
+    start.used = true;
+    let cur = start;
+    for (let guard = 0; guard < edges.length; guard++) {
+      const v = cur.b;
+      if (v[0] === start.a[0] && v[1] === start.a[1]) break;
+      const cands = (outgoing.get(key(v[0], v[1])) || []).filter(e => !e.used);
+      if (!cands.length) break;
+      // At corner-touching pixels prefer a right turn, so blobs stay separate
+      const dx = cur.b[0] - cur.a[0], dy = cur.b[1] - cur.a[1];
+      const pref = [[-dy, dx], [dx, dy], [dy, -dx]];
+      let next = cands[0];
+      for (const [px, py] of pref) {
+        const hit = cands.find(e => e.b[0] - e.a[0] === px && e.b[1] - e.a[1] === py);
+        if (hit) { next = hit; break; }
+      }
+      loop.push(v);
+      next.used = true;
+      cur = next;
+    }
+    // Drop collinear vertices
+    const pts = loop.filter((p, k) => {
+      const a = loop[(k - 1 + loop.length) % loop.length], b = loop[(k + 1) % loop.length];
+      return (p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]) !== 0;
+    });
+    let area = 0;
+    for (let k = 0; k < pts.length; k++) {
+      const a = pts[k], b = pts[(k + 1) % pts.length];
+      area += a[0] * b[1] - b[0] * a[1];
+    }
+    if (area > 0 && pts.length >= 4) {   // outer boundary (holes have negative area)
+      loops.push(pts.map(([i, j]) => ({x: (x0 + i) * sx, y: (y0 + j) * sy})));
+    }
+  }
+  return loops;
+}
+
+// Replace a display-space polygon with the outline(s) of the pixels it covers
+function snapPolygonToPixels(poly) {
+  return maskOutlines(polyMask(poly));
+}
 
 function closePoly() {
   if (currentPoly.length < 3) { currentPoly = []; redraw(); return; }
-  completedPolys.push([...currentPoly]);
+  if (eraseMode) { eraseWith(currentPoly); return; }
+  if (addTarget !== null && polyPlume.includes(addTarget)) { mergeInto(addTarget, currentPoly); return; }
+  saveHistory();
+  const polys = snapToPixels ? snapPolygonToPixels(currentPoly) : [[...currentPoly]];
+  const id = nextPlumeId++;
+  polys.forEach(p => { completedPolys.push(p); polyVisible.push(true); polyPlume.push(id); });
   currentPoly = [];
   updatePolyList();
   redraw();
 }
 
-function undoLast() {
-  if (currentPoly.length > 0) { currentPoly = []; }
-  else                         { completedPolys.pop(); }
+function saveHistory() {
+  polyHistory.push({polys: completedPolys.map(p => p.map(q => ({x: q.x, y: q.y}))), vis: [...polyVisible],
+                    ids: [...polyPlume]});
+}
+
+// ── Add to an existing plume ────────────────────────────────────────────
+// With a plume selected (+ in the polygon list), each new outline is merged into that plume's
+// pixels: overlapping or touching parts become one outline, separate parts stay parts of the
+// same plume (same colour, one entry, submitted with the same plume id).
+function setAddTarget(id) {
+  addTarget = (id === addTarget) ? null : id;
+  if (addTarget !== null && eraseMode) setEraseMode(false);
+  currentPoly = []; freehandActive = false; pressStart = null;
   updatePolyList();
   redraw();
 }
 
-function deletePolygon(idx) {
-  completedPolys.splice(idx, 1);
+function mergeInto(id, shape) {
+  currentPoly = [];
+  saveHistory();
+  const m = polyMask(shape);
+  const at = polyPlume.indexOf(id);   // merged parts go where the plume was in the list
+  const polys = [], vis = [], ids = [];
+  completedPolys.forEach((poly, i) => {
+    if (polyPlume[i] === id) polyMask(poly).forEach((v, k) => { if (v) m[k] = 1; });
+    else { polys.push(poly); vis.push(polyVisible[i]); ids.push(polyPlume[i]); }
+  });
+  const parts = maskOutlines(m);      // a hole enclosed by the merge is filled
+  polys.splice(at, 0, ...parts);
+  vis.splice(at, 0, ...parts.map(() => true));
+  ids.splice(at, 0, ...parts.map(() => id));
+  completedPolys = polys; polyVisible = vis; polyPlume = ids;
+  noPlume = false; updateNoPlumeBtn();
+  updatePolyList();
+  redraw();
+}
+
+// ── Eraser ──────────────────────────────────────────────────────────────
+// Removes the pixels inside the eraser outline from every visible polygon.
+// Erased polygons become pixel outlines; a polygon cut in two becomes two
+// polygons, and one erased completely is removed. Labels cannot contain
+// holes, so an erase that would leave a hole inside a polygon is refused.
+function setEraseMode(on) {
+  eraseMode = on;
+  if (on) addTarget = null;
+  currentPoly = []; freehandActive = false; pressStart = null;
+  const btn = document.getElementById('erase-btn');
+  btn.classList.toggle('active', on);
+  btn.setAttribute('aria-pressed', String(on));
+  canvas.classList.toggle('erasing', on);
+  redraw();
+}
+
+function eraseWith(shape) {
+  currentPoly = [];
+  const cut = polyMask(shape);
+  const count = m => m.reduce((a, v) => a + v, 0);
+  const polys = [], vis = [], ids = [];
+  let changed = false, holes = false;
+  completedPolys.forEach((poly, i) => {
+    const keep = () => { polys.push(poly); vis.push(polyVisible[i]); ids.push(polyPlume[i]); };
+    if (!polyVisible[i]) return keep();   // hidden polygons are left alone
+    const m = polyMask(poly);
+    let hit = false;
+    for (let k = 0; k < m.length; k++) if (m[k] && cut[k]) { m[k] = 0; hit = true; }
+    if (!hit) return keep();
+    const parts = maskOutlines(m);
+    const back  = new Uint8Array(m.length);
+    parts.forEach(p => polyMask(p).forEach((v, k) => { if (v) back[k] = 1; }));
+    if (count(back) !== count(m)) { holes = true; return keep(); }
+    changed = true;
+    parts.forEach(p => { polys.push(p); vis.push(true); ids.push(polyPlume[i]); });   // pieces stay one plume
+  });
+  if (changed) {
+    saveHistory();
+    completedPolys = polys;
+    polyVisible    = vis;
+    polyPlume      = ids;
+    updatePolyList();
+  }
+  if (holes) showCanvasMsg('Can\'t erase a hole inside a polygon.\nErase from the polygon\'s edge instead.');
+  else if (!changed) showCanvasMsg('Nothing to erase there');
+  redraw();
+}
+
+function undoLast() {
+  if (currentPoly.length > 0)  { currentPoly = []; }
+  else if (polyHistory.length) {
+    const h = polyHistory.pop(); completedPolys = h.polys; polyVisible = h.vis; polyPlume = h.ids;
+  }
+  updatePolyList();
+  redraw();
+}
+
+// Delete / hide act on a whole plume (all its parts)
+function deletePlume(id) {
+  saveHistory();
+  const keep = polyPlume.map(p => p !== id);
+  completedPolys = completedPolys.filter((_, i) => keep[i]);
+  polyVisible    = polyVisible.filter((_, i) => keep[i]);
+  polyPlume      = polyPlume.filter((_, i) => keep[i]);
+  if (addTarget === id) addTarget = null;
+  updatePolyList();
+  redraw();
+}
+
+// Hidden polygons are only hidden from view; they are still submitted.
+function togglePlumeVisible(id) {
+  const show = !polyPlume.some((p, i) => p === id && polyVisible[i]);
+  polyVisible = polyVisible.map((v, i) => polyPlume[i] === id ? show : v);
+  updatePolyList();
+  redraw();
+}
+
+function toggleAllPolys() {
+  if (completedPolys.length === 0) return;
+  const show = !polyVisible.some(v => v);   // any visible → hide all; none → show all
+  polyVisible = polyVisible.map(() => show);
   updatePolyList();
   redraw();
 }
@@ -1068,8 +2023,13 @@ function updatePolyList() {
   const list    = document.getElementById('polygon-list');
   const empty   = document.getElementById('empty-poly-msg');
   const undoBtn = document.getElementById('btn-undo');
-  document.getElementById('poly-count').textContent = `(${completedPolys.length})`;
-  undoBtn.disabled = completedPolys.length === 0 && currentPoly.length === 0;
+  if (addTarget !== null && !polyPlume.includes(addTarget)) addTarget = null;   // e.g. undone
+  canvas.classList.toggle('adding', addTarget !== null);
+  document.getElementById('poly-count').textContent = `(${plumeOrder().length})`;
+  undoBtn.disabled = polyHistory.length === 0 && currentPoly.length === 0;
+  const toggleAll = document.getElementById('poly-toggle-all');
+  toggleAll.style.display = completedPolys.length ? '' : 'none';
+  toggleAll.textContent   = polyVisible.some(v => v) ? 'Hide all' : 'Show all';
 
   Array.from(list.children).forEach(c => { if (c !== empty) c.remove(); });
 
@@ -1077,14 +2037,22 @@ function updatePolyList() {
     empty.style.display = '';
   } else {
     empty.style.display = 'none';
-    completedPolys.forEach((poly, i) => {
-      const color = POLY_COLORS[i % POLY_COLORS.length];
+    plumeOrder().forEach((id, n) => {
+      const idx   = polyPlume.map((p, i) => p === id ? i : -1).filter(i => i >= 0);
+      const shown = idx.some(i => polyVisible[i]);
+      const pts   = idx.reduce((a, i) => a + completedPolys[i].length, 0);
+      const adding = addTarget === id;
       const item  = document.createElement('div');
-      item.className = 'polygon-item';
+      item.className = 'polygon-item' + (shown ? '' : ' hidden-poly') + (adding ? ' adding' : '');
       item.innerHTML = `
-        <div class="poly-swatch" style="background:${color}"></div>
-        <span class="poly-label">Polygon ${i + 1} (${poly.length} pts)</span>
-        <span class="poly-del" onclick="deletePolygon(${i})" title="Delete">×</span>`;
+        <span class="poly-eye" onclick="togglePlumeVisible(${id})"
+              title="${shown ? 'Hide' : 'Show'} polygon">${shown ? '👁' : '◌'}</span>
+        <div class="poly-swatch" style="background:${plumeColor(id)}"></div>
+        <span class="poly-label">Polygon ${n + 1} (${idx.length > 1 ? idx.length + ' parts, ' : ''}${pts} pts)${
+          adding ? '<br><span class="poly-adding">Adding: draw more outlines (Esc to stop)</span>' : ''}</span>
+        <span class="poly-add${adding ? ' active' : ''}" onclick="setAddTarget(${id})"
+              title="${adding ? 'Stop adding to this polygon' : 'Add to this polygon: outlines you draw next are merged into it'}">+</span>
+        <span class="poly-del" onclick="deletePlume(${id})" title="Delete">×</span>`;
       list.appendChild(item);
     });
   }
@@ -1093,7 +2061,10 @@ function updatePolyList() {
 // ── No-plume toggle ─────────────────────────────────────────────────────
 function toggleNoPlume() {
   noPlume = !noPlume;
-  if (noPlume) { completedPolys = []; currentPoly = []; updatePolyList(); redraw(); }
+  if (noPlume) {
+    completedPolys = []; polyVisible = []; polyPlume = []; currentPoly = []; polyHistory = []; addTarget = null;
+    updatePolyList(); redraw();
+  }
   updateNoPlumeBtn();
 }
 function updateNoPlumeBtn() {
@@ -1105,12 +2076,21 @@ function updateNoPlumeBtn() {
 // ── Submit ──────────────────────────────────────────────────────────────
 async function submitLabel() {
   if (!currentScene) return;
+  if (calFeedback) {                       // training answer shown: this button moves on
+    const summaryNext = calSummaryPending;
+    clearFeedback();
+    if (summaryNext) { calSummaryPending = false; await showCalSummary(); return; }
+    await loadNextScene();
+    return;
+  }
   if (!noPlume && completedPolys.length === 0) {
     showCanvasMsg('Draw at least one polygon,\nor click "No plume visible"');
     return;
   }
   const scale    = currentScene.orig_width ? canvas.width / currentScene.orig_width : 4;
   const polysOrig = completedPolys.map(poly => poly.map(p => [p.x / scale, p.y / scale]));
+  const order     = plumeOrder();
+  const t         = sceneTime();
 
   showLoading('Saving label…');
   try {
@@ -1122,12 +2102,18 @@ async function submitLabel() {
         scene_id: currentScene.scene_id,
         polygons: polysOrig,
         no_plume: noPlume,
+        plume_ids: polyPlume.map(id => order.indexOf(id)),   // 0, 1, ... in list order
+        time_spent_s: t.total,
+        active_s:     t.active,
       }),
     });
     if (!res.ok) throw new Error(await res.text());
     const data = await res.json();
     labelCount  = data.labels_completed;
     document.getElementById('hdr-count').textContent = labelCount;
+    calSummaryPending = !!data.calibration_complete;
+    if (data.feedback) { showFeedback(data.feedback); return; }   // training: show the answer first
+    if (calSummaryPending) { calSummaryPending = false; await showCalSummary(); return; }
     await loadNextScene();
   } catch (e) {
     alert('Submit failed: ' + e.message);
@@ -1136,7 +2122,82 @@ async function submitLabel() {
   }
 }
 
+// ── Hi-res basemap view ─────────────────────────────────────────────────
+// Esri World Imagery, loaded live (display only, nothing is stored). The scene
+// chip is a UTM square; its lat/lon box here is a local approximation, good to
+// a few tens of metres, which is plenty for context.
+const ESRI_IMAGERY = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer';
+const ESRI_ATTRIB  = 'Imagery &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community';
+let hiresMap = null, hiresLayer = null;
+
+function chipBounds(scene) {
+  const halfX = scene.orig_width  * scene.resolution / 2;
+  const halfY = scene.orig_height * scene.resolution / 2;
+  const phi   = scene.clat * Math.PI / 180;   // metres per degree on the WGS84 ellipsoid
+  const mLat  = 111132.92 - 559.82 * Math.cos(2 * phi) + 1.175 * Math.cos(4 * phi);
+  const mLon  = 111412.84 * Math.cos(phi) - 93.5 * Math.cos(3 * phi);
+  const dLat  = halfY / mLat;
+  const dLon  = halfX / mLon;
+  return [[scene.clat - dLat, scene.clon - dLon], [scene.clat + dLat, scene.clon + dLon]];
+}
+
+function displayToLatLng(p) {
+  const [[s, w], [n, e]] = chipBounds(currentScene);
+  return [n - p.y / canvas.height * (n - s), w + p.x / canvas.width * (e - w)];
+}
+
+function hiresThumbUrl(scene) {
+  const [[s, w], [n, e]] = chipBounds(scene);
+  return `${ESRI_IMAGERY}/export?bbox=${w},${s},${e},${n}&bboxSR=4326&imageSR=3857&size=256,256&format=jpg&f=image`;
+}
+
+function showHiresMap() {
+  const el = document.getElementById('hires-map');
+  canvas.style.display = 'none';
+  el.style.display = 'block';
+  el.style.width   = canvas.width  + 'px';
+  el.style.height  = canvas.height + 'px';
+  if (!hiresMap) {
+    // zoomSnap 0 lets the map open exactly on the scene footprint (same scale as
+    // the other layers); the +/- buttons and scroll wheel then zoom in whole steps
+    hiresMap = L.map(el, { zoomSnap: 0, zoomDelta: 1, wheelPxPerZoomLevel: 120 });
+    L.tileLayer(ESRI_IMAGERY + '/tile/{z}/{y}/{x}', {
+      maxZoom: 20, maxNativeZoom: 19, attribution: ESRI_ATTRIB,
+    }).addTo(hiresMap);
+    hiresMap.attributionControl.setPrefix(false);
+    hiresLayer = L.layerGroup().addTo(hiresMap);
+  }
+  const bounds = L.latLngBounds(chipBounds(currentScene));
+  hiresMap.invalidateSize();
+  hiresMap.setMaxBounds(bounds.pad(0.5));
+  hiresMap.setMinZoom(0);
+  hiresMap.fitBounds(bounds, { animate: false, padding: [0, 0] });   // 100%: footprint fills the view
+  hiresMap.setMinZoom(hiresMap.getZoom() - 1);
+  drawHiresOverlays();
+}
+
+function hideHiresMap() {
+  document.getElementById('hires-map').style.display = 'none';
+  canvas.style.display = '';
+}
+
+// Scene footprint and the user's (visible) polygons, as outlines on the basemap
+function drawHiresOverlays() {
+  if (!hiresMap || !currentScene) return;
+  hiresLayer.clearLayers();
+  L.rectangle(chipBounds(currentScene), {
+    color: '#ffffff', weight: 1, dashArray: '4 4', fill: false, interactive: false,
+  }).addTo(hiresLayer);
+  completedPolys.forEach((poly, i) => {
+    if (!polyVisible[i]) return;
+    L.polygon(poly.map(displayToLatLng), {
+      color: polyColor(i), weight: 2, fillOpacity: 0.12, interactive: false,
+    }).addTo(hiresLayer);
+  });
+}
+
 // ── Location map ────────────────────────────────────────────────────────
+const MAP_ZOOM = 5;   // regional view (~1,500 km across the map)
 let locMap    = null;
 let locMarker = null;
 
@@ -1144,7 +2205,6 @@ function initMap() {
   if (locMap) return;
   locMap = L.map('location-map', {
     zoomControl:       false,
-    attributionControl: false,
     scrollWheelZoom:   false,
     dragging:          false,
     touchZoom:         false,
@@ -1153,10 +2213,12 @@ function initMap() {
     keyboard:          false,
   }).setView([20, 15], 1);
 
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
-    subdomains: 'abcd',
-    maxZoom: 19,
+  // Esri World Light Gray (no API key needed; CARTO tiles now require one)
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 16,
+    attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
   }).addTo(locMap);
+  locMap.attributionControl.setPrefix(false);
 
   // Clicking anywhere on the map opens Google Maps at the current scene coords
   locMap.on('click', () => {
@@ -1180,11 +2242,39 @@ function updateMap(clat, clon) {
 
   locMarker = L.marker([clat, clon], { icon: starIcon, interactive: false })
     .addTo(locMap);
+  locMap.setView([clat, clon], MAP_ZOOM);   // centred on the scene, so the star is always in view
+}
+
+// ── Instructions screen ─────────────────────────────────────────────────
+// Shown automatically on a user's first login (remembered per username in
+// this browser); can be reopened from the header.
+function instructionsKey() { return 'mb_seen_instructions_' + userId; }
+
+function hasSeenInstructions() {
+  try { return localStorage.getItem(instructionsKey()) === '1'; }
+  catch (e) { return false; }
+}
+
+function showInstructions() {
+  const el = document.getElementById('instructions');
+  el.classList.add('visible');
+  el.scrollTop = 0;
+}
+
+let pendingPhaseIntro = null;     // training / test intro held back while the instructions are open
+
+function closeInstructions() {
+  document.getElementById('instructions').classList.remove('visible');
+  try { localStorage.setItem(instructionsKey(), '1'); } catch (e) {}
+  if (pendingPhaseIntro) { const c = pendingPhaseIntro; pendingPhaseIntro = null; showPhaseIntro(c); }
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────
 function resetDrawingState() {
-  completedPolys = []; currentPoly = []; noPlume = false;
+  clearFeedback();
+  completedPolys = []; polyVisible = []; polyPlume = []; currentPoly = []; polyHistory = []; noPlume = false;
+  addTarget = null;
+  if (eraseMode) setEraseMode(false);   // each scene starts in drawing mode
   updatePolyList(); updateNoPlumeBtn();
 }
 
@@ -1205,123 +2295,232 @@ function showCanvasMsg(text) {
   canvasMsgTimer = setTimeout(() => el.classList.remove('visible'), 2500);
 }
 
+// ── Training / test mode ────────────────────────────────────────────────
+let calFeedback = null;          // feedback for the training scene just answered
+let calSummaryPending = false;   // the calibration set is finished: show results before moving on
+let calModalAfter = null;        // what the modal's Continue button does
+
+function showFeedback(fb) {
+  calFeedback = fb;
+  const el = document.getElementById('cal-feedback');
+  const pct = v => `${Math.round(v * 100)}%`;
+  let lines = `<div class="fb-line">Reference: <strong>${fb.expected}</strong> · Your answer: <strong>${fb.answer}</strong></div>`;
+  if (fb.iou !== null && fb.iou !== undefined) {
+    lines += `<div class="fb-line">Outline overlap with the reference: <strong>${pct(fb.iou)}</strong></div>`;
+  }
+  el.className = 'cal-feedback ' + (fb.correct ? 'ok' : 'miss');
+  el.innerHTML = `<div class="fb-head">${fb.correct ? '✓ Correct' : '✗ Not quite'}</div>${lines}
+    <div class="fb-expl">${fb.explanation}</div>
+    ${fb.outlines && fb.outlines.length ? '<div class="fb-key"><span class="fb-swatch"></span>Reference outline</div>' : ''}`;
+  el.hidden = false;
+  document.getElementById('btn-submit').textContent = 'Next scene →';
+  document.getElementById('no-plume-btn').disabled = true;
+  document.querySelector('.controls-panel').classList.add('feedback-mode');
+  el.scrollIntoView({block: 'nearest'});
+  switchView('zscore');   // the answer is easiest to judge on the methane layer
+}
+
+function clearFeedback() {
+  calFeedback = null;
+  const el = document.getElementById('cal-feedback');
+  if (el) { el.hidden = true; el.innerHTML = ''; }
+  const btn = document.getElementById('btn-submit');
+  if (btn) btn.textContent = 'Submit →';
+  const np = document.getElementById('no-plume-btn');
+  if (np) np.disabled = false;
+  document.querySelector('.controls-panel')?.classList.remove('feedback-mode');
+}
+
+function showCalModal(title, html, button, after, opts = {}) {
+  document.getElementById('cal-modal-title').textContent = title;
+  const body = document.getElementById('cal-modal-body');
+  body.innerHTML = html;
+  body.scrollTop = 0;
+  document.getElementById('cal-modal-btn').textContent = button || 'Continue';
+  document.querySelector('#cal-modal .done-card').classList.toggle('wide', !!opts.wide);
+  const back = document.getElementById('cal-modal-back');
+  back.hidden = !opts.back;
+  back.onclick = opts.back || null;
+  calModalAfter = after || null;
+  document.getElementById('cal-modal').classList.add('visible');
+}
+
+function closeCalModal() {
+  document.getElementById('cal-modal').classList.remove('visible');
+  const after = calModalAfter;
+  calModalAfter = null;
+  if (after) after();
+}
+
+function showPhaseIntro(c) {
+  // first visit: the instructions come first, the intro after "Okay, I'm ready!"
+  if (document.getElementById('instructions').classList.contains('visible')) { pendingPhaseIntro = c; return; }
+  if (c.phase === 'training') {
+    showCalModal('Training: ' + c.phase_total + ' scenes',
+      `<p>The first ${c.phase_total} scenes are practice. After each one you will see the answer: whether
+       the scene has a plume, the reference outline (dashed yellow, on the methane view) and a short
+       explanation.</p>
+       <p>Label each scene as you normally would, then press <strong>Next scene</strong> to continue.</p>`,
+      'Start training');
+  } else {
+    showCalModal('Test: ' + c.phase_total + ' scenes',
+      `<p>Training is done. The next ${c.phase_total} scenes are a short test: label them the same way.
+       Answers are not shown during the test; you will see your results at the end.</p>
+       <p>Some scenes are harder: faint plumes, partly cloudy scenes, and scenes where the methane
+       layer lights up without a plume.</p>`,
+      'Start the test');
+  }
+}
+
+// "Test results" in the top bar, once the labeller is past the calibration set and has test answers
+let resultsBtnChecked = false;
+async function updateResultsBtn() {
+  if (resultsBtnChecked) return;
+  resultsBtnChecked = true;
+  try {
+    const r = await fetch(`/api/calibration/summary?user_id=${encodeURIComponent(userId)}`).then(x => x.json());
+    document.getElementById('results-btn').hidden = !(r.test && r.test.n > 0);
+  } catch (e) { resultsBtnChecked = false; }
+}
+
+// Results after the test; with reopen (the "Test results" button) the same steps, ending back at the
+// current scene instead of loading the next one
+async function showCalSummary(opts = {}) {
+  const reopen = !!opts.reopen;
+  let html = '<p>Your results could not be loaded, but your answers are saved.</p>';
+  let review = null;
+  try {
+    const [r, rv] = await Promise.all([
+      fetch(`/api/calibration/summary?user_id=${encodeURIComponent(userId)}`).then(x => x.json()),
+      fetch(`/api/calibration/review?user_id=${encodeURIComponent(userId)}&phase=test`).then(x => x.json()),
+    ]);
+    review = rv.items;
+    const t = r.test, tr = r.training;
+    const row = (k, v) => `<tr><td>${k}</td><td>${v}</td></tr>`;
+    html = `<p>${reopen ? 'Your calibration results. You can open them again any time with <strong>Test results</strong> in the top bar.'
+                       : 'Thank you, the calibration set is complete. Next come the main scenes, in random order. You can see these results again with <strong>Test results</strong> in the top bar.'}</p>
+      <table>
+        ${row('Test: correct plume / no-plume calls', `${t.correct} of ${t.n}`)}
+        ${row('Test: plumes found', `${t.plumes_found} of ${t.plumes}`)}
+        ${row('Test: scenes without a plume called correctly', `${t.no_plume_correct} of ${t.no_plumes}`)}
+        ${t.mean_iou !== null ? row('Test: mean outline overlap with the reference', `${Math.round(t.mean_iou * 100)}%`) : ''}
+        ${row('Training: correct calls', `${tr.correct} of ${tr.n}`)}
+      </table>`;
+  } catch (e) { /* keep the fallback text */ }
+  const toLabelling = reopen ? null : () => loadNextScene();
+  const title = reopen ? 'Your test results' : 'Calibration complete';
+  const doneLabel = reopen ? 'Back to labelling' : 'Continue to labelling';
+  if (!reopen) { resultsBtnChecked = true; document.getElementById('results-btn').hidden = !(review && review.length); }
+  if (!review || !review.length) {
+    showCalModal(title, html, doneLabel, toLabelling);
+    return;
+  }
+  const right = review.filter(x => x.correct), wrong = review.filter(x => !x.correct);
+  // Step 1: stats → step 2: correct test scenes → step 3: incorrect test scenes → labelling
+  const stats = () => showCalModal(title, html,
+    `See your answers (${right.length} correct) →`, showRight);
+  const showRight = () => showReviewStep(`Test: correct (${right.length} of ${review.length})`, right,
+    'No correct calls in the test.', `See the ones you missed (${wrong.length}) →`, showWrong, stats);
+  const showWrong = () => showReviewStep(`Test: missed (${wrong.length} of ${review.length})`, wrong,
+    'None: every plume / no-plume call in the test was correct.', doneLabel, toLabelling, showRight);
+  stats();
+}
+
+function showReviewStep(title, items, emptyMsg, button, after, back) {
+  const pct = v => `${Math.round(v * 100)}%`;
+  const cards = items.map((x, k) => `
+    <div class="review-card ${x.correct ? 'ok' : 'miss'}">
+      <canvas id="rv-${k}" width="${x.width * 3}" height="${x.height * 3}"></canvas>
+      <div class="rc-body">
+        <div class="rc-head">Test ${x.number} · ${x.correct ? '✓' : '✗'} Reference: ${x.expected} · You: ${x.answer}</div>
+        <div class="rc-meta">${formatInstr(x.instrument)} · ${x.date} · ${x.cls}${
+          x.iou !== null && x.iou !== undefined ? ` · overlap ${pct(x.iou)}` : ''}</div>
+        <div class="rc-expl">${x.explanation}</div>
+      </div>
+    </div>`).join('');
+  const html = items.length
+    ? `<div class="review-key">methane view · <span class="ref"></span>Reference outline<span class="mine"></span>Your outline</div>
+       <div class="review-grid">${cards}</div>`
+    : `<p class="review-empty">${emptyMsg}</p>`;
+  showCalModal(title, html, button, after, {wide: true, back});
+  reviewItems = items;
+  items.forEach((x, k) => {
+    const cv = document.getElementById(`rv-${k}`);
+    drawReviewCard(cv, x);
+    cv.title = 'Click to enlarge';
+    cv.addEventListener('click', () => openReviewZoom(k));
+  });
+}
+
+// Enlarged view of one review scene: same outlines, bigger, with a methane / RGB switch and prev / next
+let reviewItems = [], reviewZoomIdx = 0, reviewZoomView = 'zscore';
+function openReviewZoom(k) {
+  reviewZoomIdx = k;
+  document.getElementById('rv-zoom').classList.add('visible');
+  drawReviewZoom();
+}
+function closeReviewZoom() { document.getElementById('rv-zoom').classList.remove('visible'); }
+function stepReviewZoom(d) {
+  reviewZoomIdx = (reviewZoomIdx + d + reviewItems.length) % reviewItems.length;
+  drawReviewZoom();
+}
+function setReviewZoomView(v) {
+  reviewZoomView = v;
+  ['zscore', 'rgb'].forEach(n => document.getElementById(`rv-zoom-${n}`).classList.toggle('on', n === v));
+  drawReviewZoom();
+}
+function drawReviewZoom() {
+  const x = reviewItems[reviewZoomIdx];
+  if (!x) return;
+  const cv = document.getElementById('rv-zoom-canvas');
+  const f = Math.max(3, Math.ceil(900 / Math.max(x.width, x.height)));   // sharp at full size
+  cv.width = x.width * f; cv.height = x.height * f;
+  drawReviewCard(cv, x, reviewZoomView);
+  const pct = v => `${Math.round(v * 100)}%`;
+  document.getElementById('rv-zoom-head').textContent =
+    `Test ${x.number} · ${x.correct ? '✓' : '✗'} Reference: ${x.expected} · You: ${x.answer}`;
+  document.getElementById('rv-zoom-meta').textContent = `${formatInstr(x.instrument)} · ${x.date} · ${x.cls}${
+    x.iou !== null && x.iou !== undefined ? ` · overlap ${pct(x.iou)}` : ''} · ${reviewZoomIdx + 1} of ${reviewItems.length}`;
+  document.getElementById('rv-zoom-expl').textContent = x.explanation || '';
+}
+document.addEventListener('keydown', e => {   // runs first: keys go to the enlarged view while it is open
+  if (!document.getElementById('rv-zoom').classList.contains('visible')) return;
+  if (e.key === 'Escape') closeReviewZoom();
+  else if (e.key === 'ArrowLeft') stepReviewZoom(-1);
+  else if (e.key === 'ArrowRight') stepReviewZoom(1);
+  else return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+
+// One test scene (methane view by default) with the reference outline (dashed yellow) and the labeller's polygons
+function drawReviewCard(cv, x, view = 'zscore') {
+  const ctx = cv.getContext('2d');
+  const sc = cv.width / x.width;
+  const ring = (pts, styles) => {
+    if (pts.length < 3) return;
+    styles.forEach(([col, w, dash]) => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0] * sc, pts[0][1] * sc);
+      pts.slice(1).forEach(p => ctx.lineTo(p[0] * sc, p[1] * sc));
+      ctx.closePath();
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash); ctx.stroke();
+    });
+  };
+  const img = new Image();
+  img.onload = () => {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    const w = cv.width >= 1200 ? 1.5 : 1;                                  // thicker lines when enlarged
+    x.polygons.forEach(p => ring(p, [['rgba(0,0,0,0.75)', 4 * w, []], ['#ffffff', 2 * w, []]]));
+    x.outlines.forEach(o => ring(o.ring, [['rgba(0,0,0,0.75)', 4 * w, []], ['#ffd60a', 2 * w, [6 * w, 4 * w]]]));
+  };
+  img.src = `/api/scene/${x.scene_id}/view/${view}.png`;
+}
+
 function showDone(msg) {
   document.getElementById('app').style.display  = 'none';
   document.getElementById('done').style.display = 'flex';
   if (msg) document.getElementById('done-msg').textContent = msg;
-}
-
-// ── Colormap range slider ────────────────────────────────────────────────
-// Hard limits per view — slider cannot exceed these bounds
-const VIEW_SLIDER_EXTENTS = {
-  ndvi:   { min:  0.0, max: 1.0 },   // physically bounded [0,1]
-  cloud:  { min:  0.0, max: 1.0 },   // physically bounded [0,1]
-  zscore:                    null,   // adaptive: default ± 1× span
-  dr:                        null,   // adaptive: default ± 1× span
-};
-
-let defaultRanges = {};   // view → {vmin, vmax}  (from server, reset each scene)
-let currentRanges = {};   // view → {vmin, vmax}  (user adjustments, cleared each scene)
-
-const cbControl  = document.getElementById('colorbar-control');
-const cbSliderA  = document.getElementById('cb-slider-a');
-const cbSliderB  = document.getElementById('cb-slider-b');
-const cbVminVal  = document.getElementById('cb-vmin-val');
-const cbVmaxVal  = document.getElementById('cb-vmax-val');
-const cbFill     = document.getElementById('range-track-fill');
-
-function initColorbar(viewRanges) {
-  defaultRanges = viewRanges;
-  currentRanges = {};
-}
-
-function _cbExtent(view, def) {
-  const fixed = VIEW_SLIDER_EXTENTS[view];
-  if (fixed) return { min: fixed.min, max: fixed.max, step: (fixed.max - fixed.min) / 200 };
-  const span = def.vmax - def.vmin;
-  const s    = span > 0 ? span : Math.abs(def.vmin) || 1.0;
-  return { min: def.vmin - 1 * s, max: def.vmax + 1 * s, step: (5 * s) / 200 };
-}
-
-function _fmtCbVal(v) { return v.toFixed(2); }
-
-function updateColorbarForView(view) {
-  if (view === 'rgb') {
-    cbControl.classList.add('cb-disabled');
-    return;
-  }
-  const def = defaultRanges[view];
-  if (!def) { cbControl.classList.add('cb-disabled'); return; }
-
-  const ext = _cbExtent(view, def);
-  cbSliderA.min = cbSliderB.min = ext.min;
-  cbSliderA.max = cbSliderB.max = ext.max;
-  cbSliderA.step = cbSliderB.step = ext.step > 0 ? ext.step : 0.001;
-
-  // Restore user-adjusted values if present, otherwise use defaults
-  const cur = currentRanges[view] || def;
-  cbSliderA.value = cur.vmin;
-  cbSliderB.value = cur.vmax;
-
-  _updateCbDisplay();
-  cbControl.classList.remove('cb-disabled');
-}
-
-function _updateCbDisplay() {
-  const v1   = parseFloat(cbSliderA.value);
-  const v2   = parseFloat(cbSliderB.value);
-  const vmin = Math.min(v1, v2);
-  const vmax = Math.max(v1, v2);
-  cbVminVal.textContent = _fmtCbVal(vmin);
-  cbVmaxVal.textContent = _fmtCbVal(vmax);
-
-  // Highlight the filled track between the two handles
-  const totalRange = parseFloat(cbSliderA.max) - parseFloat(cbSliderA.min);
-  if (totalRange > 0) {
-    const leftPct  = ((vmin - parseFloat(cbSliderA.min)) / totalRange) * 100;
-    const rightPct = ((vmax - parseFloat(cbSliderA.min)) / totalRange) * 100;
-    cbFill.style.left  = leftPct  + '%';
-    cbFill.style.width = (rightPct - leftPct) + '%';
-  }
-}
-
-let cbRerenderTimer;
-function onColorbarChange() {
-  _updateCbDisplay();
-  clearTimeout(cbRerenderTimer);
-  cbRerenderTimer = setTimeout(_applyColorbar, 150);
-}
-
-async function _applyColorbar() {
-  if (!currentScene || activeView === 'rgb') return;
-  const v1   = parseFloat(cbSliderA.value);
-  const v2   = parseFloat(cbSliderB.value);
-  const vmin = Math.min(v1, v2);
-  const vmax = Math.max(v1, v2);
-
-  // Store the user's current adjustment for this view
-  currentRanges[activeView] = { vmin, vmax };
-
-  try {
-    const url = `/api/render?scene_id=${currentScene.scene_id}` +
-                `&view=${encodeURIComponent(activeView)}&vmin=${vmin}&vmax=${vmax}`;
-    const res  = await fetch(url);
-    if (!res.ok) return;
-    const data = await res.json();
-
-    const img = new Image();
-    img.src   = data.image;
-    await new Promise(r => { img.onload = r; img.onerror = r; });
-    imageCache[activeView] = img;
-
-    // Sync thumbnail
-    const thumbImg = document.getElementById(`thumb-${activeView}`);
-    if (thumbImg) thumbImg.src = img.src;
-
-    redraw();
-  } catch (e) {
-    console.error('Colorbar re-render failed:', e);
-  }
 }
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

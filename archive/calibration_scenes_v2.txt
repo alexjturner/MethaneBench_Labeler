@@ -1,0 +1,365 @@
+# BENCH4 Calibration Scenes v2
+# The PI's calibration set-up (calibration_scenes.txt) on the larger set of reference datasets;
+# written by data_processing/build_calibration_v2.py. acq_idx refers to
+#   /home/disk/hermes00/hikarim/MethaneBench/data/existing_studies/calibration_v2/imagery/normalized
+# Format: instrument  clat  clon  acq_idx  # date | expected | reference
+#   expected: plume / no plume from the reference labels in the 4 x 4 km chip; blank = no reference
+#   label for that date (PI site kept as he placed it).
+#
+# Part A: the PI's sites, in his order. Each of his scenes was replaced by the reference-labelled
+#   date nearest to it for the same sensor where the chip has one ('PI date' shows his original).
+# Part B: further known emitter sites in the PI's tiers:
+#   1 — frequent emitters, 2 — moderate emitters, 6 — negative examples (MARS sites with no plumes)
+
+
+# ══ Part A: PI sites ══
+
+# CH4Net T17/Korpeje compressor (10%, Turkmenistan)  [known emitter: guanter2026, he2024_l5, he2024_labels, irakulis2022, mars, varon2021]
+sentinel2      38.4940   54.1980     1    # 2015-08-29 | plume | varon2021
+sentinel2      38.4940   54.1980    16    # 2020-04-04 | no plume | he2024_labels; mars
+sentinel2      38.4940   54.1980    63    # 2022-10-26 | no plume | mars
+sentinel2      38.4940   54.1980    97    # 2024-12-04 | plume | mars 15088 kg/h; PI date 2026-05-28
+landsat_89     38.4940   54.1980     6    # 2013-07-23 | plume | he2024_labels
+landsat_89     38.4940   54.1980    43    # 2024-12-20 | no plume | mars; PI date 2026-05-24
+landsat_45     38.4940   54.1980     3    # 1986-06-11 | - | no reference label
+
+# Barsagelmez oil field, Turkmenistan (He+ PNAS 2024)  [known emitter: he2024_l5, he2024_labels, mars]
+sentinel2      39.3910   53.8330     1    # 2018-01-05 | no plume | mars; PI date 2015-08-12
+sentinel2      39.3910   53.8330    52    # 2019-09-20 | no plume | mars; PI date 2019-09-25
+sentinel2      39.3910   53.8330    82    # 2022-09-24 | no plume | mars; PI date 2022-09-21
+sentinel2      39.3910   53.8330   117    # 2024-11-19 | no plume | mars; PI date 2026-05-31
+landsat_89     39.3910   53.8330    21    # 2015-09-22 | plume | he2024_labels; PI date 2013-06-28
+landsat_89     39.3910   53.8330    56    # 2024-11-18 | no plume | mars; PI date 2026-05-31
+landsat_45     39.3910   53.8330    11    # 1987-06-21 | plume | he2024 16505 kg/h; PI date 1985-08-02
+
+# Hassi Messaoud M08 well-pad, Algeria (Varon+ AMT 2021)  [known emitter: he2024_labels, mars, naus2023, varon2021]
+sentinel2      31.6590    5.9050     0    # 2018-01-02 | no plume | mars; PI date 2015-06-27
+sentinel2      31.6590    5.9050    53    # 2020-10-08 | plume | mars 4109 kg/h; PI date 2021-07-30
+sentinel2      31.6590    5.9050    89    # 2024-12-13 | no plume | mars; PI date 2026-06-01
+landsat_89     31.6590    5.9050     2    # 2013-04-20 | - | no reference label
+landsat_45     31.6590    5.9050     0    # 1984-04-20 | - | no reference label
+
+# Hassi Messaoud oil field, Algeria (Varon+ 2021, Naus+ 2023)  [known emitter: mars, naus2023]
+sentinel2      31.8260    6.1500     0    # 2015-07-04 | - | no reference label
+sentinel2      31.8260    6.1500    43    # 2019-10-06 | plume | mars 1356 kg/h; PI date 2021-07-30
+sentinel2      31.8260    6.1500    65    # 2026-06-01 | - | no reference label
+landsat_89     31.8260    6.1500     2    # 2013-04-20 | - | no reference label
+landsat_45     31.8260    6.1500     0    # 1984-04-20 | - | no reference label
+
+# Hassi R'Mel gas field, Algeria (Naus+ EST 2023)  [no known emitter in chip]
+sentinel2      32.9470    3.1710     0    # 2015-06-27 | - | no reference label
+sentinel2      32.9470    3.1710    31    # 2021-09-06 | - | no reference label
+sentinel2      32.9470    3.1710    55    # 2026-05-28 | - | no reference label
+landsat_89     32.9470    3.1710     2    # 2013-04-18 | - | no reference label
+landsat_45     32.9470    3.1710     0    # 1984-04-18 | - | no reference label
+
+# Permian Basin Midland compressor, TX (Ehret+ EST 2022)  [known emitter: he2024_labels]
+sentinel2      31.7310 -102.0420    11    # 2018-05-11 | plume | he2024_labels; PI date 2016-04-11
+sentinel2      31.7310 -102.0420    40    # 2021-04-12 | no plume | mars; PI date 2021-09-27
+sentinel2      31.7310 -102.0420    88    # 2024-11-12 | no plume | mars; PI date 2026-05-31
+landsat_89     31.7310 -102.0420     1    # 2013-04-07 | - | no reference label
+landsat_45     31.7310 -102.0420     0    # 1984-04-14 | - | no reference label
+
+# Permian Basin Delaware Waha, TX (Gorroño+ AMT 2023)  [no known emitter in chip]
+sentinel2      31.7210 -102.2870     5    # 2016-04-11 | - | no reference label
+sentinel2      31.7210 -102.2870    52    # 2021-09-19 | - | no reference label
+sentinel2      31.7210 -102.2870    75    # 2026-05-31 | - | no reference label
+landsat_89     31.7210 -102.2870     1    # 2013-04-07 | - | no reference label
+landsat_45     31.7210 -102.2870     0    # 1984-04-14 | - | no reference label
+
+# Basra oil fields, Iraq (Lauvaux+ Science 2022)  [no known emitter in chip]
+sentinel2      30.5090   47.8160     0    # 2015-09-14 | - | no reference label
+sentinel2      30.5090   47.8160    24    # 2021-10-12 | - | no reference label
+sentinel2      30.5090   47.8160    44    # 2026-05-14 | - | no reference label; PI date 2026-05-19; nearest clear to 2026-05-19 (100% cloud)
+landsat_89     30.5090   47.8160     4    # 2013-06-26 | - | no reference label
+landsat_45     30.5090   47.8160     5    # 1986-04-13 | - | no reference label
+
+# Rumaila oil field, Iraq  [no known emitter in chip]
+sentinel2      30.1560   47.4080     0    # 2015-09-14 | - | no reference label
+sentinel2      30.1560   47.4080    13    # 2026-05-14 | - | no reference label; PI date 2026-05-19; nearest clear to 2026-05-19 (90% cloud)
+landsat_89     30.1560   47.4080     5    # 2013-06-26 | - | no reference label
+landsat_45     30.1560   47.4080     5    # 1986-04-13 | - | no reference label
+
+# Ahvaz oil field, Iran (Guanter+ ACP 2026)  [no known emitter in chip]
+sentinel2      31.3200   48.6690     0    # 2015-08-12 | - | no reference label
+sentinel2      31.3200   48.6690    22    # 2026-05-21 | - | no reference label
+landsat_89     31.3200   48.6690     4    # 2013-05-18 | - | no reference label
+landsat_45     31.3200   48.6690     7    # 1985-05-05 | - | no reference label
+
+# Gachsaran oil field, Iran (Guanter+ ACP 2026)  [no known emitter in chip]
+sentinel2      30.3500   50.8000     0    # 2015-08-09 | - | no reference label
+sentinel2      30.3500   50.8000    30    # 2026-05-31 | - | no reference label
+landsat_89     30.3500   50.8000     0    # 2013-05-11 | - | no reference label
+landsat_45     30.3500   50.8000     2    # 1984-05-11 | - | no reference label
+
+# Widyan basin, Iran (Guanter+ ACP 2026)  [no known emitter in chip]
+sentinel2      28.5000   48.5000     0    # 2015-08-12 | - | no reference label
+sentinel2      28.5000   48.5000    21    # 2026-05-31 | - | no reference label
+landsat_89     28.5000   48.5000     3    # 2013-05-02 | - | no reference label
+landsat_45     28.5000   48.5000     5    # 1986-05-24 | - | no reference label
+
+# Permian Basin Delaware Carlsbad, NM (Cusworth+ PNAS 2022)  [no known emitter in chip]
+sentinel2      32.4210 -104.2290     0    # 2015-08-08 | - | no reference label
+sentinel2      32.4210 -104.2290    21    # 2026-06-01 | - | no reference label
+landsat_89     32.4210 -104.2290     3    # 2013-04-21 | - | no reference label
+landsat_45     32.4210 -104.2290     1    # 1984-06-08 | - | no reference label
+
+# Shanxi coal Datong basin, China (Schuit+ ACP 2023)  [no known emitter in chip]
+sentinel2      40.0940  113.2910     3    # 2016-04-16 | - | no reference label
+landsat_89     40.0940  113.2910     2    # 2013-06-11 | - | no reference label
+
+# Shanxi coal Qinshui basin, China (Schuit+ ACP 2023)  [no known emitter in chip]
+sentinel2      35.6880  112.3400     9    # 2016-09-23 | - | no reference label
+landsat_89     35.6880  112.3400     2    # 2013-06-27 | - | no reference label
+
+# Kuznetsk (Kuzbass) coal basin, Russia (Schuit+ ACP 2023)  [no known emitter in chip]
+sentinel2      54.0110   86.0960     5    # 2016-06-04 | - | no reference label
+landsat_89     54.0110   86.0960    11    # 2014-05-07 | - | no reference label
+
+# Yamburg gas field, W. Siberia (Guanter+ ACP 2026)  [no known emitter in chip]
+sentinel2      68.0000   75.8250     6    # 2016-04-19 | - | no reference label
+landsat_89     68.0000   75.8250     5    # 2013-06-07 | - | no reference label
+
+# Four Corners / San Juan Basin, NM (Frankenberg+ PNAS 2016)  [no known emitter in chip]
+sentinel2      36.8300 -108.0000     6    # 2016-04-20 | - | no reference label
+landsat_89     36.8300 -108.0000     2    # 2013-05-03 | - | no reference label
+
+# Casablanca-Mediouna landfill, Morocco (Schuit+ ACP 2023)  [no known emitter in chip]
+sentinel2      33.4830   -7.5380     0    # 2015-07-12 | - | no reference label
+landsat_89     33.4830   -7.5380     1    # 2013-04-19 | - | no reference label
+
+# Agadem block, Niger  [no known emitter in chip]
+sentinel2      16.5000   13.5000     0    # 2015-10-20 | - | no reference label
+landsat_89     16.5000   13.5000     1    # 2013-04-19 | - | no reference label
+
+# Niger Delta, Nigeria (UNEP IMEO)  [no known emitter in chip]
+sentinel2       4.9000    6.5000     0    # 2016-01-04 | - | no reference label; PI date 2016-01-14; nearest clear to 2016-01-14 (66% cloud)
+landsat_89      4.9000    6.5000     6    # 2013-12-20 | - | no reference label
+
+# Lake Maracaibo, Venezuela  [no known emitter in chip]
+sentinel2      10.2000  -71.6000     0    # 2015-10-19 | - | no reference label
+landsat_89     10.2000  -71.6000     6    # 2015-05-05 | - | no reference label
+
+# Maturin basin, Venezuela (Guanter+ ACP 2026)  [no known emitter in chip]
+sentinel2       9.7500  -63.1800     3    # 2019-02-01 | - | no reference label
+landsat_89      9.7500  -63.1800    21    # 2015-09-23 | - | no reference label
+
+# Bakken Shale, ND (Gvakharia+ EST 2017)  [no known emitter in chip]
+sentinel2      47.8000 -103.3000     4    # 2016-05-17 | - | no reference label
+landsat_89     47.8000 -103.3000     8    # 2013-07-31 | - | no reference label
+
+# Ekibastuz coal region, Kazakhstan  [no known emitter in chip]
+sentinel2      51.6800   75.3600     6    # 2016-05-14 | - | no reference label
+landsat_89     51.6800   75.3600     5    # 2013-05-30 | - | no reference label
+
+# Appalachian Basin, USA (Guanter+ ACP 2026)  [no known emitter in chip]
+sentinel2      39.5000  -80.5000     0    # 2015-10-20 | - | no reference label
+landsat_89     39.5000  -80.5000     0    # 2013-03-23 | - | no reference label; PI date 2013-04-05; nearest clear to 2013-04-05 (62% cloud)
+
+# CH4Net T11 (8% positive — difficult background)  [known emitter: guanter2026, he2024_l5, he2024_labels, mars]
+sentinel2      39.3550   53.8750     1    # 2018-01-05 | no plume | mars; PI date 2015-08-12
+sentinel2      39.3550   53.8750    60    # 2024-12-27 | no plume | mars; PI date 2026-05-31
+landsat_89     39.3550   53.8750     7    # 2015-04-15 | plume | he2024_labels; PI date 2013-06-28
+
+# CH4Net T21 (1% positive — negative example)  [known emitter: irakulis2022, mars]
+sentinel2      37.9290   53.9160     0    # 2018-01-05 | no plume | mars; PI date 2015-08-29
+sentinel2      37.9290   53.9160    54    # 2024-10-20 | plume | mars 3131 kg/h; PI date 2026-05-28
+landsat_89     37.9290   53.9160     5    # 2013-07-07 | - | no reference label
+
+# CH4Net T4 (1% positive — negative example)  [known emitter: guanter2026, he2024_l5, he2024_labels, mars]
+sentinel2      39.4740   53.7430    24    # 2019-10-17 | plume | mars 4966 kg/h; PI date 2015-08-12
+sentinel2      39.4740   53.7430    57    # 2024-11-19 | no plume | mars; PI date 2026-05-31
+landsat_89     39.4740   53.7430     8    # 2013-06-28 | - | no reference label
+
+# CH4Net T2 (0% positive — negative example)  [known emitter: he2024_labels, mars]
+sentinel2      39.5220   53.7730    13    # 2018-06-17 | plume | he2024_labels; mars 7733 kg/h; PI date 2015-08-12
+sentinel2      39.5220   53.7730    59    # 2024-12-22 | no plume | mars; PI date 2026-05-31
+landsat_89     39.5220   53.7730     8    # 2013-06-28 | - | no reference label
+
+# CH4Net T8 (0% positive — negative example)  [known emitter: he2024_labels, mars]
+sentinel2      39.4500   53.6810     5    # 2020-03-05 | plume | he2024_labels; PI date 2015-08-12
+sentinel2      39.4500   53.6810    56    # 2024-11-19 | no plume | mars; PI date 2026-05-31
+landsat_89     39.4500   53.6810     8    # 2013-06-28 | - | no reference label
+
+# CH4Net T13 (0% positive — negative example)  [known emitter: he2024_l5, irakulis2022, mars]
+sentinel2      38.5800   54.2090    23    # 2019-10-17 | plume | irakulis2022; mars 6481 kg/h; PI date 2015-08-29
+sentinel2      38.5800   54.2090    57    # 2024-12-04 | no plume | mars; PI date 2026-05-28
+landsat_89     38.5800   54.2090     6    # 2013-07-23 | - | no reference label
+
+# CH4Net T23 (0% positive — southernmost CH4Net)  [known emitter: he2024_l5, irakulis2022, mars]
+sentinel2      37.7170   53.9270     1    # 2017-01-30 | plume | irakulis2022; PI date 2016-06-04
+sentinel2      37.7170   53.9270    57    # 2024-12-04 | no plume | mars; PI date 2026-05-28
+landsat_89     37.7170   53.9270     6    # 2013-07-23 | - | no reference label; PI date 2013-07-07; nearest clear to 2013-07-07 (56% cloud)
+
+# Uzbekistan / Karakalpakstan gas field (127 detections)  [known emitter: he2024_l5]
+sentinel2      40.8000   61.2900    13    # 2023-06-04 | - | no reference label; PI date TBD
+landsat_89     40.8000   61.2900    17    # 2023-07-23 | - | no reference label; PI date TBD
+landsat_45     40.8000   61.2900    17    # 1994-10-27 | plume | he2024 5643 kg/h; PI date TBD
+
+# Turkmenistan Ahal province / NE Iran (119 detections)  [known emitter: he2024_l5, he2024_labels, mars]
+sentinel2      36.4330   61.4770    15    # 2023-07-04 | plume | mars 2166 kg/h; PI date TBD
+landsat_89     36.4330   61.4770    15    # 2023-07-08 | plume | mars 1561 kg/h; PI date TBD
+landsat_45     36.4330   61.4770     9    # 1994-08-17 | plume | he2024 13360 kg/h; PI date TBD
+
+# Algeria — Oued Mya basin, separate pad from Hassi R'Mel entry (58 detections)  [known emitter: he2024_labels, mars, naus2023]
+sentinel2      32.8410    3.2430    12    # 2019-06-04 | plume | mars 7798 kg/h; PI date TBD
+landsat_89     32.8410    3.2430    10    # 2024-05-02 | no plume | mars; PI date TBD
+landsat_45     32.8410    3.2430     5    # 2010-07-31 | - | no reference label; PI date TBD
+
+# Algeria south / Saharan O&G (12 detections)  [known emitter: he2024_labels, mars]
+sentinel2      28.6990    7.5850    28    # 2019-12-10 | plume | mars 1664 kg/h; PI date TBD
+landsat_89     28.6990    7.5850    11    # 2019-05-16 | plume | mars 1529 kg/h; PI date TBD
+landsat_45     28.6990    7.5850    12    # 2010-06-01 | - | no reference label; PI date TBD
+
+# Egypt Western Desert (10 detections)  [known emitter: he2024_labels, mars]
+sentinel2      31.0760   26.6820     2    # 2023-01-29 | plume | mars 2437 kg/h; PI date TBD
+landsat_89     31.0760   26.6820     4    # 2023-02-17 | plume | mars 2455 kg/h; PI date TBD
+landsat_45     31.0760   26.6820    13    # 2010-08-16 | - | no reference label; PI date TBD
+
+# Turkmenistan Cheleken Peninsula (6 detections)  [known emitter: he2024_l5]
+sentinel2      39.0460   54.5870    15    # 2023-07-03 | - | no reference label; PI date TBD
+landsat_45     39.0460   54.5870    13    # 1994-09-21 | plume | he2024 1605 kg/h; PI date TBD
+
+# Kazakhstan Pre-Caspian basin (5 detections)  [known emitter: he2024_l5, he2024_labels, mars]
+sentinel2      45.0920   55.0820    22    # 2020-09-21 | plume | he2024_labels; mars 54355 kg/h; PI date TBD
+landsat_45     45.0920   55.0820     8    # 2009-06-17 | plume | he2024 3215 kg/h; PI date TBD
+
+# Turkmenistan Mary province / NW Afghanistan (3 detections)  [known emitter: he2024_l5]
+sentinel2      38.3950   62.5000    13    # 2023-06-14 | - | no reference label; PI date TBD
+landsat_45     38.3950   62.5000     6    # 1986-05-23 | plume | he2024 8729 kg/h; PI date TBD; cloud 61%
+
+# Turkmenistan Mary province / NW Afghanistan #2 (3 detections)  [known emitter: he2024_l5]
+sentinel2      38.7480   62.5680    13    # 2023-06-14 | - | no reference label; PI date TBD
+landsat_45     38.7480   62.5680     3    # 1987-02-19 | plume | he2024 36231 kg/h; PI date TBD
+
+# Turkmenistan / Afghanistan border area (3 detections)  [known emitter: he2024_l5]
+sentinel2      37.3460   61.0000    13    # 2023-06-02 | - | no reference label; PI date TBD
+landsat_45     37.3460   61.0000    16    # 1987-07-13 | plume | he2024; PI date TBD
+
+# Central Turkmenistan (3 detections)  [known emitter: he2024_l5]
+sentinel2      38.0970   54.1690    12    # 2023-06-03 | - | no reference label; PI date TBD
+landsat_45     38.0970   54.1690     6    # 1993-04-11 | plume | he2024 1441 kg/h; PI date TBD
+
+# Permian Basin TX — new pad (3 detections)  [known emitter: cusworth2022]
+sentinel2      31.8810 -103.8690    28    # 2023-12-21 | no plume | mars; PI date TBD
+landsat_45     31.8810 -103.8690     9    # 2010-06-16 | - | no reference label; PI date TBD
+
+# Permian Basin NM — Eddy County (3 detections)  [known emitter: cusworth2022, he2024_labels]
+sentinel2      32.2240 -103.4920    17    # 2019-07-20 | plume | he2024_labels; PI date TBD
+landsat_45     32.2240 -103.4920     9    # 2010-06-16 | - | no reference label; PI date TBD
+
+# Permian Basin NM — Eddy County #2 (3 detections)  [no known emitter in chip]
+sentinel2      32.4000 -103.3900    16    # 2023-07-24 | - | no reference label; PI date TBD
+landsat_45     32.4000 -103.3900     9    # 2010-06-16 | - | no reference label; PI date TBD
+
+# Permian Basin TX — Midland/Ector area (3 detections)  [known emitter: he2024_labels]
+sentinel2      31.5840 -102.1600    23    # 2020-10-09 | plume | he2024_labels; PI date TBD
+landsat_45     31.5840 -102.1600     8    # 2010-06-09 | - | no reference label; PI date TBD
+
+# Algeria south — Illizi/Tamanrasset basin (3 detections)  [known emitter: he2024_labels]
+sentinel2      28.4600    1.5050    26    # 2017-12-01 | plume | he2024_labels; PI date TBD
+landsat_45     28.4600    1.5050    10    # 2010-06-20 | - | no reference label; PI date TBD
+
+
+# ══ Part B: further known emitter sites ══
+
+# Tier 1 — Frequent emitters: MARS T_1 (Turkmenistan, Oil and Gas; 175 plume / 563 labelled dates; he2024, he2024_labels, irakulis2022, mars)  [known emitter: he2024, he2024_labels, irakulis2022, mars]
+landsat_45     39.4969   53.6367    10    # 2009-05-09 | plume | he2024 95141 kg/h
+landsat_89     39.4969   53.6367     9    # 2017-04-29 | no plume | mars
+sentinel2      39.4969   53.6367    28    # 2017-12-19 | plume | mars 25566 kg/h
+
+# Tier 1 — Frequent emitters: MARS EMIT_CH4_PlumeComplex-395 (United States of America, Oil and Gas; 26 plume / 78 labelled dates; mars)  [known emitter: mars]
+landsat_89     32.3647 -101.3286    18    # 2023-08-01 | plume | mars 10897 kg/h
+landsat_89     32.3647 -101.3286    23    # 2023-09-25 | no plume | mars
+landsat_89     32.3647 -101.3286    25    # 2023-10-11 | plume | mars 7349 kg/h
+
+# Tier 1 — Frequent emitters: MARS P2 (Algeria, Oil and Gas; 510 plume / 581 labelled dates; he2024_labels, mars)  [known emitter: he2024_labels, mars]
+landsat_89     31.7779    5.9951     0    # 2013-03-19 | no plume | mars
+landsat_89     31.7779    5.9951     9    # 2013-08-10 | plume | mars 6437 kg/h
+sentinel2      31.7779    5.9951     0    # 2023-01-01 | plume | mars 1767 kg/h
+
+# Tier 1 — Frequent emitters: MARS Y_1 (Yemen, Oil and Gas; 280 plume / 423 labelled dates; mars)  [known emitter: mars]
+landsat_89     15.5637   45.7985     2    # 2018-02-09 | plume | mars 2532 kg/h
+sentinel2      15.5637   45.7985    24    # 2021-10-24 | plume | mars 2956 kg/h
+landsat_89     15.5637   45.7985    34    # 2023-05-22 | no plume | mars
+
+# Tier 1 — Frequent emitters: MARS EMIT_CH4_PlumeComplex-946 (Iran (Islamic Republic of), Oil and Gas; 46 plume / 98 labelled dates; mars)  [known emitter: mars]
+landsat_89     30.9945   49.9467     6    # 2023-03-11 | no plume | mars
+landsat_89     30.9945   49.9467    12    # 2023-05-22 | plume | mars 6626 kg/h
+landsat_89     30.9945   49.9467    48    # 2024-08-04 | plume | mars 5155 kg/h
+
+# Tier 1 — Frequent emitters: MARS EMIT_CH4_PlumeComplex-1987 (Syrian Arab Republic, Oil and Gas; 39 plume / 81 labelled dates; mars)  [known emitter: mars]
+landsat_89     35.3703   38.6140    19    # 2023-08-19 | plume | mars 3976 kg/h
+landsat_89     35.3703   38.6140    41    # 2024-05-08 | no plume | mars
+sentinel2      35.3703   38.6140    15    # 2024-06-30 | plume | mars 3082 kg/h
+
+# Tier 1 — Frequent emitters: MARS VEN_whwgthbp0 (Venezuela, Oil and Gas; 3 plume / 9 labelled dates; mars)  [known emitter: mars]
+landsat_89      9.6787  -63.4745    23    # 2024-10-17 | plume | mars 66035 kg/h
+landsat_89      9.6787  -63.4745    25    # 2024-11-02 | no plume | mars
+sentinel2       9.6787  -63.4745    25    # 2024-11-06 | plume | mars 47346 kg/h
+
+# Tier 1 — Frequent emitters: MARS Masrab_1 (Libya, Oil and Gas; 4 plume / 7 labelled dates; mars)  [known emitter: mars]
+landsat_89     28.4731   21.8195    10    # 2024-05-07 | no plume | mars
+landsat_89     28.4731   21.8195    11    # 2024-05-23 | plume | mars 4597 kg/h
+landsat_89     28.4731   21.8195    19    # 2024-08-19 | plume | mars 3031 kg/h
+
+# Tier 2 — Moderate emitters: MARS EMIT_CH4_PlumeComplex-350 (United States of America, Oil and Gas; 36 plume / 166 labelled dates; he2024_labels, mars)  [known emitter: he2024_labels, mars]
+landsat_89     32.2644 -101.9815     8    # 2023-04-18 | plume | mars 17357 kg/h
+landsat_89     32.2644 -101.9815    10    # 2023-05-12 | no plume | mars
+sentinel2      32.2644 -101.9815     2    # 2024-01-27 | plume | mars 6095 kg/h
+
+# Tier 2 — Moderate emitters: MARS A_7 (Algeria, Oil and Gas; 3 plume / 427 labelled dates; he2024_labels, mars)  [known emitter: he2024_labels, mars]
+sentinel2      31.8637    6.1731    29    # 2019-12-25 | plume | mars 2425 kg/h
+sentinel2      31.8637    6.1731    32    # 2020-01-07 | plume | he2024_labels; mars 56616 kg/h
+landsat_89     31.8637    6.1731     5    # 2022-03-04 | no plume | mars
+
+# Tier 2 — Moderate emitters: He et al. 2024 labelled site 39.455, 53.612 (Turkmenistan, Oil and Gas; 21 plume / 147 labelled dates; he2024_labels, mars)  [known emitter: he2024_labels, mars]
+landsat_89     39.4550   53.6120    23    # 2023-10-14 | no plume | mars
+landsat_89     39.4550   53.6120    47    # 2024-07-13 | plume | mars 6312 kg/h
+landsat_89     39.4550   53.6120    55    # 2024-10-08 | plume | mars 1746 kg/h
+
+# Tier 2 — Moderate emitters: MARS L_1 (Libya, Oil and Gas; 70 plume / 445 labelled dates; mars)  [known emitter: mars]
+landsat_89     28.9037   20.9816    14    # 2019-08-21 | plume | mars 9642 kg/h
+sentinel2      28.9037   20.9816     4    # 2023-02-19 | plume | mars 5994 kg/h
+landsat_89     28.9037   20.9816    43    # 2023-09-09 | no plume | mars
+
+# Tier 2 — Moderate emitters: MARS K_3 (Kazakhstan, Oil and Gas; 25 plume / 512 labelled dates; mars)  [known emitter: mars]
+landsat_89     43.3464   52.4962    12    # 2018-07-10 | no plume | mars
+sentinel2      43.3464   52.4962     6    # 2020-03-13 | plume | mars 5390 kg/h
+sentinel2      43.3464   52.4962    57    # 2024-11-22 | plume | mars 1692 kg/h
+
+# Tier 2 — Moderate emitters: MARS I_S_1 (Iran (Islamic Republic of), Oil and Gas; 4 plume / 353 labelled dates; mars)  [known emitter: mars]
+landsat_89     27.5350   53.2940    10    # 2021-06-20 | no plume | mars
+sentinel2      27.5350   53.2940    19    # 2021-08-24 | plume | mars 3404 kg/h
+landsat_89     27.5350   53.2940    15    # 2021-09-08 | plume | mars 8390 kg/h
+
+# Tier 6 — Negative examples (sites with no plumes): MARS f (United States of America, Oil and Gas; 0 plume / 22 labelled dates; he2024_labels, mars)
+sentinel2      32.2593 -103.9738    26    # 2020-11-21 | no plume | he2024_labels
+landsat_89     32.2593 -103.9738    27    # 2023-12-05 | no plume | mars
+sentinel2      32.2593 -103.9738    35    # 2024-02-19 | no plume | mars
+
+# Tier 6 — Negative examples (sites with no plumes): MARS L_6 (Libya, Oil and Gas; 0 plume / 220 labelled dates; mars)
+landsat_89     26.4332   11.8502    25    # 2022-11-04 | no plume | mars
+sentinel2      26.4332   11.8502    25    # 2022-11-08 | no plume | mars
+sentinel2      26.4332   11.8502    59    # 2024-12-27 | no plume | mars
+
+# Tier 6 — Negative examples (sites with no plumes): MARS IRN_CS15 (Iran (Islamic Republic of), Oil and Gas; 0 plume / 48 labelled dates; mars)
+landsat_89     31.0226   51.2292    21    # 2024-09-14 | no plume | mars
+landsat_89     31.0226   51.2292    22    # 2024-09-15 | no plume | mars
+sentinel2      31.0226   51.2292    29    # 2024-12-29 | no plume | mars
+
+# Tier 6 — Negative examples (sites with no plumes): MARS K_S_1 (Kazakhstan, Oil and Gas; 0 plume / 205 labelled dates; mars)
+sentinel2      49.7200   59.0800     2    # 2018-01-30 | no plume | mars
+landsat_89     49.7200   59.0800    21    # 2022-09-19 | no plume | mars
+landsat_89     49.7200   59.0800    59    # 2024-11-26 | no plume | mars
+
+# Tier 6 — Negative examples (sites with no plumes): MARS EGY_CL_13 (Egypt, Oil and Gas; 0 plume / 181 labelled dates; mars)
+landsat_89     27.8720   33.4443     2    # 2023-01-20 | no plume | mars
+sentinel2      27.8720   33.4443     2    # 2023-01-20 | no plume | mars
+landsat_89     27.8720   33.4443    40    # 2024-04-21 | no plume | mars
+
+# Tier 6 — Negative examples (sites with no plumes): MARS ARE_f5sq2fj0z (United Arab Emirates, Oil and Gas; 0 plume / 88 labelled dates; mars)
+landsat_89     23.6304   54.3455    10    # 2024-05-12 | no plume | mars
+sentinel2      23.6304   54.3455    12    # 2024-05-27 | no plume | mars
+landsat_89     23.6304   54.3455    30    # 2024-12-31 | no plume | mars; cloud 60%
+
