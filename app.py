@@ -17,10 +17,10 @@ Environment variables:
                        changed files (default: ./imagery_index_cache.json)
     VERBOSE_LOAD     - 1 to print every indexed file at startup (default: only files with exclusions)
     CALIBRATION_KEY  - answer key for training / test mode (default: <calibration file stem>_key.json
-                       next to CALIBRATION_FILE; written by data_processing/build_calibration_key.py).
+                       next to CALIBRATION_FILE; written by MethaneBench_EDA/data_processing/build_calibration_key.py).
                        Without it calibration scenes are served as before, with no feedback or scoring.
     SCENE_METRICS_FILE - per-scene quality metrics stored with each label (default:
-                       ./lists/scene_metrics.csv, from data_processing/build_scene_metrics.py)
+                       ./lists/scene_metrics.csv, from MethaneBench_EDA/data_processing/build_scene_metrics.py)
 """
 
 import csv, io, json, base64, sqlite3, random, os, warnings
@@ -65,7 +65,7 @@ SITE_CACHE_MB      = float(os.environ.get("SITE_CACHE_MB", "2000"))
 INDEX_CACHE        = Path(os.environ.get("INDEX_CACHE", "imagery_index_cache.json"))
 INDEX_CACHE_VERSION = 1
 VERBOSE_LOAD       = os.environ.get("VERBOSE_LOAD", "0") == "1"   # print every indexed file
-# Per-scene quality metrics (data_processing/build_scene_metrics.py), stored with each label
+# Per-scene quality metrics (MethaneBench_EDA/data_processing/build_scene_metrics.py), stored with each label
 SCENE_METRICS_FILE = Path(os.environ.get("SCENE_METRICS_FILE", "lists/scene_metrics.csv"))
 
 # ΔdR (multi-date methane layer): this acquisition's dR minus the per-pixel median
@@ -92,7 +92,7 @@ scene_by_id: dict = {}    # int scene_id → (instr, clat, clon, acq_idx)
 scene_to_id: dict = {}    # (instr, clat, clon, acq_idx) → int scene_id
 site_meta:   dict = {}    # "instr|clat|clon" → {path, years, months, days, shape, clat, clon, ...}
 _site_cache = OrderedDict()   # "instr|clat|clon" → site_meta entry + channels / cloud_mask (LRU)
-                              # (data_processing scripts put their own arrays here and pop them after)
+                              # (MethaneBench_EDA data_processing scripts put their own arrays here and pop them after)
 _site_cache_bytes = 0
 cal_key:     dict = {}    # calibration scene tuple → answer-key entry (training / test mode)
 cal_key_meta: dict = {}   # {"n_train": int, "n_total": int}
@@ -706,13 +706,22 @@ async def user_login(body: UserLogin):
     return {"user_id": body.username, "is_new": is_new, "labels_completed": n}
 
 
+def _labeled_ids(conn, user_id: str) -> set:
+    """Current scene ids of the scenes a user has labelled. Matched on the stored scene
+    (instrument, clat, clon, acq_idx), not the stored scene_id: ids are positions in the shuffled
+    list of every loaded scene, so they all change when files are added to the imagery folder."""
+    out = set()
+    for r in conn.execute("SELECT instrument, clat, clon, acq_idx FROM labels WHERE user_id = ?", (user_id,)):
+        sid = scene_to_id.get((r["instrument"], r["clat"], r["clon"], r["acq_idx"]))
+        if sid is not None:
+            out.add(sid)
+    return out
+
+
 @app.get("/api/scene/next")
 async def next_scene(user_id: str = Query(...)):
     conn = _get_db()
-    labeled_ids = {
-        r["scene_id"] for r in
-        conn.execute("SELECT scene_id FROM labels WHERE user_id = ?", (user_id,)).fetchall()
-    }
+    labeled_ids = _labeled_ids(conn, user_id)
     n_cal_done = conn.execute(
         "SELECT COUNT(*) FROM labels WHERE user_id = ? AND is_calibration = 1", (user_id,)
     ).fetchone()[0]
@@ -826,17 +835,23 @@ async def calibration_review(user_id: str = Query(...), phase: str = Query("test
         """SELECT * FROM calibration_scores WHERE id IN
            (SELECT MAX(id) FROM calibration_scores WHERE user_id = ? AND phase = ? GROUP BY cal_index)
            ORDER BY cal_index""", (user_id, phase)).fetchall()]
+    # Scenes found by their place in the answer key (cal_index), not the stored scene_id, which
+    # changes whenever files are added to the imagery folder (see _labeled_ids)
+    by_index = {e["index"]: (scene, e) for scene, e in cal_key.items()}
     items = []
     for r in rows:
-        scene = scene_by_id.get(r["scene_id"])
-        e = cal_key.get(scene) if scene else None
-        if e is None:
+        if r["cal_index"] not in by_index:
             continue
-        lab = conn.execute("SELECT polygons FROM labels WHERE user_id = ? AND scene_id = ? ORDER BY id DESC LIMIT 1",
-                           (user_id, r["scene_id"])).fetchone()
+        scene, e = by_index[r["cal_index"]]
+        sid = scene_to_id.get(scene)
+        if sid is None:
+            continue
+        lab = conn.execute(
+            """SELECT polygons FROM labels WHERE user_id = ? AND instrument = ? AND clat = ? AND clon = ?
+               AND acq_idx = ? ORDER BY id DESC LIMIT 1""", (user_id, *scene)).fetchone()
         info = _cal_info(e)
         items.append({
-            "scene_id": r["scene_id"], "number": info["phase_index"] + 1, "cls": e["cls"],
+            "scene_id": sid, "number": info["phase_index"] + 1, "cls": e["cls"],
             "instrument": e["instr"], "date": e["date"], "width": e["width"], "height": e["height"],
             "expected": r["expected"], "answer": r["answer"], "correct": bool(r["correct"]), "iou": r["iou"],
             "explanation": e["explanation"], "outlines": e["outlines"],
