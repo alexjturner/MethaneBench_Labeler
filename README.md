@@ -136,26 +136,37 @@ Navigate to `/api/export/labels` (or click the link in the footer) to download a
 
 ## Live site (bench4.atmos.uw.edu)
 
-The live site runs on **funnel**, from a clone owned by the person who maintains it
-(`/home/disk/hermes00/hikarim/MethaneBench/live`), as that person, on port **63951**. Apache
-forwards bench4.atmos.uw.edu to `localhost:63951` on funnel. The database is `labels_v2.db` in
-the live folder (the old `/home/disk/funnel/bench4` copy and its `labels.db` are no longer served).
+The live site runs on **funnel** from `/home/disk/funnel/bench4`, a clone of this repo, on port
+**63951**. Apache serves that folder as plain files (`/` is `static/index.html`) and forwards
+`/api/` to `localhost:63951`. funnel does not see `/home/disk/hermes00`, so everything the
+server reads or writes is in `private/` inside the live folder, which Apache refuses to serve
+(its own `.htaccess`: `Require all denied`):
 
-- `start_app.csh`: starts the server from the folder it is in (deploy imagery, lists, `labels_v2.db`)
-- `check_running.csh`: watchdog; in the maintainer's crontab on funnel:
-  `*/5 * * * * /home/disk/hermes00/hikarim/MethaneBench/live/check_running.csh`
+| `private/...` | What |
+|---|---|
+| `deploy/` | copy of the deploy imagery (`/home/disk/hermes00/hikarim/MethaneBench/data/deploy`, links followed) |
+| `labels_v2.db` | the label database |
+| `app.log`, `imagery_index_cache.json` | server log and startup index |
+
+Never put a database, log or other user data anywhere else in the live folder: it would be
+downloadable. `/api/export/labels` is public too, so it leaves out users' email addresses.
+
+- `start_app.csh`: starts the server from the folder it is in, using `private/` when it exists
+- `check_running.csh`: watchdog, every 5 minutes from the crontab of the account that runs the server:
+  `*/5 * * * * /home/disk/funnel/bench4/check_running.csh`
 - `restart_app.csh`: stop and start again after an update
 
-Update (pull on any machine, restart on funnel):
+Update after new lists (from a machine that sees both disks, e.g. h1):
 
 ```tcsh
-cd /home/disk/hermes00/hikarim/MethaneBench/live
+cd /home/disk/funnel/bench4
 git pull
 pixi install        # only if pixi.toml / pixi.lock changed
-./restart_app.csh   # on funnel; then tail -f app.log until "Ready."
+rsync -aL --delete /home/disk/hermes00/hikarim/MethaneBench/data/deploy/ private/deploy/
+./restart_app.csh   # on funnel, as the account that runs the server; or wait for check_running
 ```
 
-Back up `labels_v2.db` now and then (e.g. `cp -p labels_v2.db backups/labels_v2_$(date +%F).db`).
+Back up `private/labels_v2.db` now and then (e.g. `cp -p private/labels_v2.db private/labels_v2_$(date +%F).db`).
 
 ## Deployment behind Apache
 

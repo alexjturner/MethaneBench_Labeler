@@ -899,10 +899,12 @@ async def stats():
 
 @app.get("/api/export/labels")
 async def export_labels():
-    """Download all labels and user metadata as JSON."""
+    """Download all labels and user metadata as JSON. Public (linked from the page), so users'
+    email addresses are left out; they are in the database on the server."""
     conn   = _get_db()
     labels = [dict(r) for r in conn.execute("SELECT * FROM labels ORDER BY created_at").fetchall()]
-    users  = [dict(r) for r in conn.execute("SELECT * FROM users ORDER BY created_at").fetchall()]
+    users  = [dict(r) for r in conn.execute(
+        "SELECT id, expertise, created_at FROM users ORDER BY created_at").fetchall()]
     scores = [dict(r) for r in conn.execute("SELECT * FROM calibration_scores ORDER BY created_at").fetchall()]
     conn.close()
     return {"labels": labels, "users": users, "calibration_scores": scores,
