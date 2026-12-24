@@ -15,7 +15,7 @@ The full imagery set (~15 GB) lives in `/home/disk/funnel/bench4/imagery`.
 Copy a ~2 GB subset of 20 files into `./imagery` (`*.nc` files there are
 git-ignored). Each file holds all acquisitions for one site and one sensor.
 
-The subset is drawn from sites in `calibration_scenes.txt` to cover all three
+The subset is drawn from sites in `archive/calibration_scenes.txt` (the PI's original calibration list) to cover all three
 sensors and a range of regions and scene types:
 
 | Site | Sentinel-2 | Landsat 8/9 | Landsat 4/5 |
