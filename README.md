@@ -189,11 +189,11 @@ uvicorn app:app --root-path /labeler --host 0.0.0.0 --port 8000
 
 ## Contact
 
-[Hikari Murayama](https://hikari-murayama.github.io/) - Unviersity of Washington
-[Shanyu Zhou](https://www.linkedin.com/in/shanyu-zhou-066897138/) - MIT
-[Sherrie Wang](https://sherriewang.github.io/) - MIT
-[Daniel Varon](https://www.varon.org/) - MIT
-[Alex Turner](https://alexjturner.github.io/) — University of Washington
+- [Hikari Murayama](https://hikari-murayama.github.io/) - Unviersity of Washington
+- [Shanyu Zhou](https://www.linkedin.com/in/shanyu-zhou-066897138/) - MIT
+- [Sherrie Wang](https://sherriewang.github.io/) - MIT
+- [Daniel Varon](https://www.varon.org/) - MIT
+- [Alex Turner](https://alexjturner.github.io/) — University of Washington
 
 
 ## License
